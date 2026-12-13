@@ -5,6 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview:worker": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:worker": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "validate:worker": "wrangler deploy --dry-run",
+    "cf:typegen": "node -e \"require('node:fs').mkdirSync('.wrangler/types',{recursive:true})\" && wrangler types --env-interface CloudflareEnv .wrangler/types/cloudflare-env.d.ts",
     "start": "next start",
     "lint": "eslint"
   },
@@ -21,6 +26,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.19",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -29,6 +35,16 @@
     "eslint-config-next": "16.4.6",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "4.23.15",
+    "typescript": "^5",
+    "wrangler": "4.171.0"
+  },
+  "overrides": {
+    "@node-minify/terser": {
+      "terser": "5.51.3"
+    },
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }
