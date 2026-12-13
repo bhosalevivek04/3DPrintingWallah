@@ -1,5 +1,6 @@
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@prisma/client";
+import { resolvePrismaRuntimeOptions } from "./prisma-runtime-config";
 
 /**
  * Global singleton for Prisma Client with Neon Serverless WebSocket adapter.
@@ -21,7 +22,13 @@ function createPrismaClient(customUrl?: string): PrismaClient | null {
 
   try {
     // Prisma 7 Neon adapter takes { connectionString } directly
-    const adapter = new PrismaNeon({ connectionString });
+    const adapter = new PrismaNeon(
+      { connectionString },
+      resolvePrismaRuntimeOptions(connectionString, {
+        deployment: process.env.APP_DEPLOYMENT_ENV,
+        expectedStagingHost: process.env.STAGING_NEON_HOST,
+      }),
+    );
 
     return new PrismaClient({
       adapter: adapter as never,
@@ -34,7 +41,13 @@ function createPrismaClient(customUrl?: string): PrismaClient | null {
 }
 
 export function createPrismaClientWithUrl(connectionString: string): PrismaClient {
-  const adapter = new PrismaNeon({ connectionString });
+  const adapter = new PrismaNeon(
+    { connectionString },
+    resolvePrismaRuntimeOptions(connectionString, {
+      deployment: process.env.APP_DEPLOYMENT_ENV,
+      expectedStagingHost: process.env.STAGING_NEON_HOST,
+    }),
+  );
   return new PrismaClient({
     adapter: adapter as never,
     log: ["error"],

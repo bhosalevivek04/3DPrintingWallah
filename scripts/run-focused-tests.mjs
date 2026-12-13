@@ -6,6 +6,7 @@ const suites = {
   security: [
     "src/lib/repositories/persistence-policy.test.mjs",
     "src/lib/db/prisma-env.test.ts",
+    "src/lib/db/prisma-runtime-config.test.ts",
     "src/lib/tracking/public-tracking-handlers.test.ts",
     "src/lib/auth/admin-auth.test.ts",
   ],

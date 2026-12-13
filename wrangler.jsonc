@@ -20,5 +20,55 @@
       "binding": "R2_MODELS_BUCKET",
       "bucket_name": "newtronlabs-models-private"
     }
-  ]
+  ],
+  "env": {
+    "staging": {
+      "name": "newtronlabs-storefront-staging",
+      "routes": [],
+      "workers_dev": true,
+      "vars": {
+        "NODE_ENV": "production",
+        "APP_DEPLOYMENT_ENV": "staging",
+        "NEXT_PUBLIC_APP_URL": "https://newtronlabs-storefront-staging.newtronlabs.workers.dev"
+      },
+      "secrets": {
+        "required": [
+          "DATABASE_URL",
+          "STAGING_NEON_HOST",
+          "AUTH_SECRET",
+          "R2_ACCOUNT_ID",
+          "R2_ACCESS_KEY_ID",
+          "R2_SECRET_ACCESS_KEY",
+          "R2_BUCKET_NAME"
+        ]
+      },
+      "r2_buckets": [
+        {
+          "binding": "NEXT_INC_CACHE_R2_BUCKET",
+          "bucket_name": "newtronlabs-next-incremental-cache-staging"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "NEXT_CACHE_DO_QUEUE",
+            "class_name": "DOQueueHandler"
+          },
+          {
+            "name": "NEXT_TAG_CACHE_DO_SHARDED",
+            "class_name": "DOShardedTagCache"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "DOQueueHandler",
+            "DOShardedTagCache"
+          ]
+        }
+      ]
+    }
+  }
 }
