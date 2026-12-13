@@ -58,6 +58,7 @@ export function CustomPrintWizard() {
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] = useState<CustomPrintRequest | null>(null);
   const [draftSavedToast, setDraftSavedToast] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
@@ -78,6 +79,7 @@ export function CustomPrintWizard() {
           if (draft.modelFile) setCurrentStep(draft.activeStep);
         }
       }
+      setDraftReady(true);
     });
     return () => {
       cancelled = true;
@@ -86,14 +88,20 @@ export function CustomPrintWizard() {
 
   // Auto-save draft changes
   useEffect(() => {
-    if (submittedRequest) return;
+    if (!draftReady || submittedRequest) return;
     saveDraftToStorage({
       modelFile,
       requirements,
       customer,
       activeStep: currentStep,
     });
-  }, [modelFile, requirements, customer, currentStep, submittedRequest]);
+  }, [draftReady, modelFile, requirements, customer, currentStep, submittedRequest]);
+
+  const handleModelChange = (nextModel: UploadedModelMetadata | null) => {
+    setModelFile(nextModel);
+    // Persist explicit removal immediately, even if the page is reloaded before the autosave effect.
+    if (draftReady) saveDraftToStorage({ modelFile: nextModel, activeStep: 1 });
+  };
 
   // Validation before step transition
   const validateStep = (step: number): boolean => {
@@ -366,7 +374,7 @@ export function CustomPrintWizard() {
         {currentStep === 1 && (
           <StepUpload
             modelFile={modelFile}
-            onModelChange={setModelFile}
+            onModelChange={handleModelChange}
             referenceImages={referenceImages}
             onReferenceImagesChange={setReferenceImages}
           />

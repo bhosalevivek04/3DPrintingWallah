@@ -22,7 +22,11 @@ const suites = {
     "src/lib/admin/admin-printers.test.ts",
     "src/lib/repositories/repository-foundation.test.ts",
   ],
-  storage: ["src/lib/storage/r2-storage.test.ts"],
+  storage: [
+    "src/lib/storage/r2-storage.test.ts",
+    "src/lib/storage/custom-print-storage.test.ts",
+    "src/lib/preview/stl-preview.test.ts",
+  ],
 };
 
 const allSuites = [...new Set(Object.values(suites).flat())];
