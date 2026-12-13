@@ -1,9 +1,11 @@
 # Implementation Roadmap & Verification Checklist
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Target Stack:** Next.js 16, Cloudflare Workers, Cloudflare R2, Neon PostgreSQL, Prisma ORM  
-**Status:** Pre-Implementation Phase Gate  
-**Execution Rule:** Analysis and documentation phase complete. Do NOT execute destructive actions or connect paid credentials until explicit user authorization is granted.  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Target Stack:** Next.js 16, Cloudflare Workers, Cloudflare R2, Neon PostgreSQL, Prisma ORM
+**Status:** Pre-Implementation Phase Gate
+**Execution Rule:** Analysis and documentation phase complete. Do NOT execute destructive actions or connect paid credentials until explicit user authorization is granted.
 
 ---
 
@@ -28,7 +30,7 @@ flowchart TD
 ## 2. Detailed Checklist by Phase
 
 ### Phase 0: Pre-Flight Verification & Storefront Polish (Completed)
-- [x] Independently audited all 13 remediation areas (`POST_REMEDIATION_VERIFICATION.md`).
+- [x] Independently audited all 13 remediation areas (`../reports/post-remediation-verification.md`).
 - [x] Removed non-required Storefront header badge (`STORE CATALOGUE`) and item count label from `ShopHeader`.
 - [x] Re-pointed footer CTA `Start a conversation` directly to `/contact`.
 - [x] Verified zero TypeScript errors (`tsc --noEmit`) and successful clean build.

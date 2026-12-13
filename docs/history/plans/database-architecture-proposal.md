@@ -1,10 +1,12 @@
 # Database Architecture Proposal — NewtronLabs / 3D Printing Wallah
 
-> **Document version**: 1.0  
-> **Date**: November 2026  
-> **Stack**: Next.js 16 (App Router) · TypeScript · Tailwind CSS  
-> **Deployment target**: Cloudflare Pages / Workers  
-> **Budget**: Free tier initially  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+> **Document version**: 1.0
+> **Date**: November 2026
+> **Stack**: Next.js 16 (App Router) · TypeScript · Tailwind CSS
+> **Deployment target**: Cloudflare Pages / Workers
+> **Budget**: Free tier initially
 
 ---
 
@@ -1375,20 +1377,20 @@ NODE_ENV="production"
 # ============================================================
 # DATABASE — Neon PostgreSQL (Serverless)
 # ============================================================
-DATABASE_URL="postgresql://neondb_owner:password@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+DATABASE_URL="<set locally>"
 
 # ============================================================
 # AUTHENTICATION — Auth.js v5
 # ============================================================
-AUTH_SECRET="generate-with: openssl rand -hex 32"
+AUTH_SECRET="<set locally>"
 AUTH_TRUST_HOST="true"
 
 # ============================================================
 # OBJECT STORAGE — Cloudflare R2
 # ============================================================
-R2_ACCOUNT_ID="your-cloudflare-account-id"
-R2_ACCESS_KEY_ID="your-r2-access-key-id"
-R2_SECRET_ACCESS_KEY="your-r2-secret-access-key"
+R2_ACCOUNT_ID="<set locally>"
+R2_ACCESS_KEY_ID="<set locally>"
+R2_SECRET_ACCESS_KEY="<set locally>"
 R2_BUCKET_NAME="newtronlabs-models"
 R2_PUBLIC_DOMAIN="models.3dprintingwallah.com"
 
@@ -1396,17 +1398,17 @@ R2_PUBLIC_DOMAIN="models.3dprintingwallah.com"
 # EMAIL SERVICES
 # ============================================================
 # Option A: Resend (recommended)
-RESEND_API_KEY="re_xxxxxxxxxxxxxxxxxxxx"
+RESEND_API_KEY="<set locally>"
 
 # Option B: SMTP fallback
 SMTP_HOST="smtp.postmarkapp.com"
 SMTP_PORT=587
 SMTP_USER="your-smtp-username"
-SMTP_PASS="your-smtp-password"
+SMTP_PASS="<set locally>"
 
 # Business email addresses
-BUSINESS_EMAIL="support@newtronlabs.in"
-NOTIFICATION_EMAIL="workshop@newtronlabs.in"
+BUSINESS_EMAIL="team@example.com"
+NOTIFICATION_EMAIL="team@example.com"
 ```
 
 ---
@@ -1475,7 +1477,7 @@ Phase 2: Seed Data (Day 2-3)
 │   └── Link each product to its category via category_id FK
 │
 ├── 9. Create default admin user
-│   ├── Email: admin@newtronlabs.in
+│   ├── Email: team@example.com
 │   ├── Role: SUPER_ADMIN
 │   └── Password: hashed with Argon2id (prompt on first run)
 │

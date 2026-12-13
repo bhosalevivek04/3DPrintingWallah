@@ -1,9 +1,11 @@
 # Technical Evaluation: Oracle Cloud Infrastructure (OCI) Alternative
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Scope:** Architectural Assessment of OCI Ampere Compute & Oracle Database Alternatives  
-**Status:** Comparative Analysis & Future Feasibility Study  
-**Recommendation:** Do NOT introduce Oracle in initial deployment; retain Neon PostgreSQL.  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Scope:** Architectural Assessment of OCI Ampere Compute & Oracle Database Alternatives
+**Status:** Comparative Analysis & Future Feasibility Study
+**Recommendation:** Do NOT introduce Oracle in initial deployment; retain Neon PostgreSQL.
 
 ---
 

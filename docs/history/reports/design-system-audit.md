@@ -1,10 +1,12 @@
 # NewtronLabs / 3D Printing Wallah — Design System Audit & Visual Refinement Report
 
-**Document Date:** November 22, 2026  
-**Architect:** Senior Brand Designer, Systems Architect & Frontend Engineer  
-**Target Repository:** `Frontend/3dprintingwallah`  
-**Git Branch:** `develop`  
-**Framework Stack:** Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Tailwind CSS v4  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Document Date:** November 22, 2026
+**Architect:** Senior Brand Designer, Systems Architect & Frontend Engineer
+**Target Repository:** `Frontend/3dprintingwallah`
+**Git Branch:** `develop`
+**Framework Stack:** Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Tailwind CSS v4
 
 ---
 

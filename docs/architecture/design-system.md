@@ -1,4 +1,6 @@
-# NewtronLabs Design, Breadcrumbs & Motion System (DESIGN.md)
+# NewtronLabs Design, Breadcrumbs & Motion System
+
+> Design notes. Use the [current stylesheet](../../src/app/globals.css) and shared components as the source of truth where they differ from these notes.
 
 > Apple-inspired design engineering guidelines, unified typography, global breadcrumb conventions, and motion rules derived from Emil Kowalski's craft philosophy, translated for the NewtronLabs / 3D Printing Wallah digital platform.
 

@@ -1,9 +1,11 @@
 # Cloudflare R2 Storage Architecture: 3D CAD Models & Asset Pipeline
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Object Storage Service:** Cloudflare R2 (S3-Compatible)  
-**Security Model:** Zero-Knowledge Client, Private Buckets, Server-Authorized Presigned URLs  
-**Status:** Architectural Blueprint & Implementation Specification  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Object Storage Service:** Cloudflare R2 (S3-Compatible)
+**Security Model:** Zero-Knowledge Client, Private Buckets, Server-Authorized Presigned URLs
+**Status:** Architectural Blueprint & Implementation Specification
 
 ---
 

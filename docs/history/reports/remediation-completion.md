@@ -1,15 +1,17 @@
 # NewtronLabs / 3D Printing Wallah — Repository Audit Remediation Completion Report
 
-**Date:** November 22, 2026  
-**Status:** Completed & Verified  
-**Branch:** `develop`  
-**Target Environment:** Next.js 16 (App Router), TypeScript, Tailwind CSS  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Date:** November 22, 2026
+**Status:** Completed & Verified
+**Branch:** `develop`
+**Target Environment:** Next.js 16 (App Router), TypeScript, Tailwind CSS
 
 ---
 
 ## Executive Summary
 
-A comprehensive architectural and engineering audit of the NewtronLabs / 3D Printing Wallah repository identified critical logic, security, customer trust, performance, design-system, and framework resiliency issues. 
+A comprehensive architectural and engineering audit of the NewtronLabs / 3D Printing Wallah repository identified critical logic, security, customer trust, performance, design-system, and framework resiliency issues.
 
 All 10 remediation phases specified in the engineering brief have been systematically implemented, verified, and compiled with 0 TypeScript errors and 100% successful Next.js build page generation across 42 routes.
 
@@ -55,7 +57,7 @@ All 10 remediation phases specified in the engineering brief have been systemati
 ### Phase 3 — Security Remediation & RBAC Boundaries
 
 1. **Elimination of Pre-filled Demo Credentials**:
-   - **Previous issue:** Admin login page had hardcoded credentials pre-populated in the form inputs (`workshop@newtronlabs.in` / `••••••••••••`).
+   - **Previous issue:** Admin login page had hardcoded credentials pre-populated in the form inputs (`team@example.com` / `••••••••••••`).
    - **Remediation:** Cleaned `src/app/admin/login/page.tsx`. Form inputs now initialize empty and require user entry. Added role selector for development prototype testing with an explicit development-only banner.
 
 2. **RBAC Boundary Architecture**:

@@ -1,8 +1,10 @@
 # Post-Remediation Verification Report
 
-**Project:** NewtronLabs — 3D Printing Wallah  
-**Audit Date:** 2026-11-22  
-**Scope:** Independent technical audit of 13 implementation areas following the remediation phase  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs — 3D Printing Wallah
+**Audit Date:** 2026-11-22
+**Scope:** Independent technical audit of 13 implementation areas following the remediation phase
 **Methodology:** Static analysis of every implementation file; server-side vs. client-side execution context evaluation; storage durability assessment
 
 ---

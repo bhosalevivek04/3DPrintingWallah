@@ -1,4 +1,6 @@
-# NewtronLabs Frontend Completion Report (FRONTEND_COMPLETION_REPORT.md)
+# NewtronLabs Frontend Completion Report
+
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
 
 > Final comprehensive report on the completion of all frontend functionality, interactive workflows, mock data abstractions, and admin prototype for the NewtronLabs / 3D Printing Wallah digital platform.
 
@@ -130,7 +132,7 @@ Located in `src/data/` and `src/services/`:
 
 ## 7. Backend Integration Readiness
 
-Documented in [BACKEND_INTEGRATION_PLAN.md](file:///c:/Users/bhosa/Downloads/Figma%20Newtronlabs/NewtronLabs/Frontend/3dprintingwallah/BACKEND_INTEGRATION_PLAN.md):
+Documented in [BACKEND_INTEGRATION_PLAN.md](../../README.md):
 - PostgreSQL relational entity definitions (Prisma schema).
 - REST API endpoint specifications.
 - Cloudflare R2 presigned URL direct upload architecture.
@@ -166,9 +168,9 @@ Documented in [BACKEND_INTEGRATION_PLAN.md](file:///c:/Users/bhosa/Downloads/Fig
 - `src/app/admin/inventory/page.tsx`
 - `src/app/admin/orders/page.tsx`
 - `src/app/admin/custom-prints/page.tsx`
-- `DESIGN.md`
-- `BACKEND_INTEGRATION_PLAN.md`
-- `FRONTEND_COMPLETION_REPORT.md`
+- `../../architecture/design-system.md`
+- `../plans/backend-integration-plan.md`
+- `frontend-completion.md`
 
 ### Modified Files
 - `src/components/layout/site-header.tsx`
@@ -215,16 +217,16 @@ Documented in [BACKEND_INTEGRATION_PLAN.md](file:///c:/Users/bhosa/Downloads/Fig
 ## 12. Verification Screenshots
 
 All routes were verified and captured at Desktop (1440×900) and Mobile (390×844):
-- **Homepage**: [home-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/home-desktop-1440.png) & [home-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/home-mobile-390.png)
-- **Shop**: [shop-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/shop-desktop-1440.png) & [shop-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/shop-mobile-390.png)
-- **Product Detail**: [product-detail-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/product-detail-desktop-1440.png) & [product-detail-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/product-detail-mobile-390.png)
-- **Cart**: [cart-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/cart-desktop-1440.png) & [cart-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/cart-mobile-390.png)
-- **Checkout**: [checkout-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/checkout-desktop-1440.png) & [checkout-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/checkout-mobile-390.png)
-- **Custom 3D Printing**: [custom-print-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/custom-print-desktop-1440.png) & [custom-print-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/custom-print-mobile-390.png)
-- **How It Works**: [how-it-works-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/how-it-works-desktop-1440.png) & [how-it-works-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/how-it-works-mobile-390.png)
-- **Track Order**: [track-order-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/track-order-desktop-1440.png) & [track-order-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/track-order-mobile-390.png)
-- **Contact**: [contact-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/contact-desktop-1440.png) & [contact-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/contact-mobile-390.png)
-- **About**: [about-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/about-desktop-1440.png) & [about-mobile-390.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/about-mobile-390.png)
-- **Admin Overview**: [admin-overview-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/admin-overview-desktop-1440.png)
-- **Admin Orders**: [admin-orders-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/admin-orders-desktop-1440.png)
-- **Admin Products**: [admin-products-desktop-1440.png](file:///C:/Users/bhosa/.gemini/antigravity/brain/e62cdaaa-bca8-4a14-9226-8f5ed2b73d7b/admin-products-desktop-1440.png)
+- **Homepage**: [home-desktop-1440.png](../../README.md) & [home-mobile-390.png](../../README.md)
+- **Shop**: [shop-desktop-1440.png](../../README.md) & [shop-mobile-390.png](../../README.md)
+- **Product Detail**: [product-detail-desktop-1440.png](../../README.md) & [product-detail-mobile-390.png](../../README.md)
+- **Cart**: [cart-desktop-1440.png](../../README.md) & [cart-mobile-390.png](../../README.md)
+- **Checkout**: [checkout-desktop-1440.png](../../README.md) & [checkout-mobile-390.png](../../README.md)
+- **Custom 3D Printing**: [custom-print-desktop-1440.png](../../README.md) & [custom-print-mobile-390.png](../../README.md)
+- **How It Works**: [how-it-works-desktop-1440.png](../../README.md) & [how-it-works-mobile-390.png](../../README.md)
+- **Track Order**: [track-order-desktop-1440.png](../../README.md) & [track-order-mobile-390.png](../../README.md)
+- **Contact**: [contact-desktop-1440.png](../../README.md) & [contact-mobile-390.png](../../README.md)
+- **About**: [about-desktop-1440.png](../../README.md) & [about-mobile-390.png](../../README.md)
+- **Admin Overview**: [admin-overview-desktop-1440.png](../../README.md)
+- **Admin Orders**: [admin-orders-desktop-1440.png](../../README.md)
+- **Admin Products**: [admin-products-desktop-1440.png](../../README.md)

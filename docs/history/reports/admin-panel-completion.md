@@ -1,4 +1,6 @@
-# NewtronLabs Admin Panel Completion Report (ADMIN_PANEL_COMPLETION_REPORT.md)
+# NewtronLabs Admin Panel Completion Report
+
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
 
 > Executive Summary & Engineering Handover for the Frontend-Only NewtronLabs Operations Dashboard.
 

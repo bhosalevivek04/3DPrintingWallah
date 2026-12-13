@@ -1,9 +1,11 @@
 # Database Schema Proposal: Complete Relational Data Model
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Database Engine:** PostgreSQL 16 (Neon Serverless)  
-**ORM:** Prisma ORM with `@prisma/adapter-neon`  
-**Status:** Complete Schema Specification  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Database Engine:** PostgreSQL 16 (Neon Serverless)
+**ORM:** Prisma ORM with `@prisma/adapter-neon`
+**Status:** Complete Schema Specification
 
 ---
 

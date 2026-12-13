@@ -1,4 +1,6 @@
-# NewtronLabs Backend & Database Integration Plan (BACKEND_INTEGRATION_PLAN.md)
+# NewtronLabs Backend & Database Integration Plan
+
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
 
 > Comprehensive Architectural Blueprint for Next-Phase Production Backend: Database Schemas, Object Storage, Admin Operations APIs, RBAC Security, Audit Logging, and Notification Pipelines.
 
@@ -600,25 +602,25 @@ NEXT_PUBLIC_APP_URL="https://3dprintingwallah.com"
 NODE_ENV="production"
 
 # Database (PostgreSQL / Supabase / Neon)
-DATABASE_URL="postgresql://user:password@localhost:5432/newtronlabs?schema=public"
+DATABASE_URL="<set locally>"
 
 # Authentication (NextAuth.js v5)
-AUTH_SECRET="generate-with-openssl-rand-hex-32"
+AUTH_SECRET="<set locally>"
 AUTH_TRUST_HOST="true"
 
 # Cloudflare R2 Object Storage
-R2_ACCOUNT_ID="your-r2-account-id"
-R2_ACCESS_KEY_ID="your-r2-access-key-id"
-R2_SECRET_ACCESS_KEY="your-r2-secret-access-key"
+R2_ACCOUNT_ID="<set locally>"
+R2_ACCESS_KEY_ID="<set locally>"
+R2_SECRET_ACCESS_KEY="<set locally>"
 R2_BUCKET_NAME="newtronlabs-models"
 R2_PUBLIC_DOMAIN="https://models.3dprintingwallah.com"
 
 # Email Services (Resend / SMTP)
-RESEND_API_KEY="re_123456789"
+RESEND_API_KEY="<set locally>"
 SMTP_HOST="smtp.postmarkapp.com"
 SMTP_PORT=587
 SMTP_USER="your-smtp-username"
-SMTP_PASS="your-smtp-password"
-BUSINESS_EMAIL="support@newtronlabs.in"
-NOTIFICATION_EMAIL="workshop@newtronlabs.in"
+SMTP_PASS="<set locally>"
+BUSINESS_EMAIL="team@example.com"
+NOTIFICATION_EMAIL="team@example.com"
 ```

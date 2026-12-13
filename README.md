@@ -1,80 +1,41 @@
-# 3dprintingwallah
+# 3D Printing Wallah
 
-**3D Printing Wallah** — Ideas into objects, layer by layer.
+A Next.js storefront and admin workspace for product orders and custom 3D-print requests. The project uses React, TypeScript, Tailwind CSS, Prisma with Neon PostgreSQL, and OpenNext on Cloudflare Workers.
 
-A Next.js SSR storefront for the 3D printing service. Built from the OpenPencil / NewtronLabs design system.
+## Start here
 
-## Stack
+- [Documentation index](docs/README.md): current guides and historical records.
+- [Coding standards](docs/guides/coding-standards.md): structure, security boundaries, and review checks.
+- [Staging deployment](docs/guides/staging-deployment.md): isolated validation and hosted activation gates.
 
-- **Next.js 16** (App Router, SSR)
-- **React 19**
-- **Tailwind CSS v4**
-- **TypeScript**
-- **lucide-react** icons
+## Local development
 
-## Getting started
+Use Node.js 22 and the checked-in npm lockfile.
 
-```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
-npm run start      # serve production build
+```sh
+npm ci
+npm run dev
 ```
 
-## Project structure
+The development server is at `http://localhost:3000`. Database-backed features need a development database. For a local storefront prototype, explicitly set `USE_MOCK_DATA=true` in development only. Do not copy production credentials into local files.
 
-```
-src/
-├── app/
-│   ├── (storefront)/          # Storefront route group
-│   │   ├── layout.tsx         # Announcement + Header + Footer shell
-│   │   ├── page.tsx           # Homepage
-│   │   ├── shop/page.tsx      # Product catalogue
-│   │   ├── custom/
-│   │   │   └── 3d-printing/page.tsx
-│   │   ├── how-it-works/page.tsx
-│   │   ├── about/page.tsx
-│   │   └── track-order/page.tsx
-│   ├── globals.css            # Design tokens + Tailwind base
-│   └── layout.tsx             # Root layout (Inter font + metadata)
-├── components/
-│   ├── home/                  # Page sections (Hero, Products, FAQ…)
-│   ├── layout/                # Header, Footer, Shell, Announcement
-│   ├── navigation/            # Desktop + Mobile nav
-│   └── ui/                   # Button, Badge, Container, SectionHeading
-├── config/
-│   ├── site.ts                # Brand config & contact info
-│   └── navigation.ts          # Nav items
-├── data/
-│   └── products.ts            # Sample product data
-├── types/
-│   ├── navigation.ts
-│   └── product.ts
-└── lib/
-    └── utils.ts               # cn(), formatPrice()
+Before opening a review:
+
+```sh
+npm run lint
+npx tsc --noEmit --incremental false
+npm run test:focused
 ```
 
-## Design system
+The production-style build can read catalogue data during prerendering. For staging, follow the [isolated build guide](docs/guides/staging-deployment.md#local-validation).
 
-Tokens come directly from the OpenPencil / NewtronLabs Figma file:
+## Project map
 
-| Token | Value |
-|---|---|
-| `--background` | `#F7F6F2` |
-| `--foreground` | `#1D2B39` |
-| `--primary` | `#175CD3` |
-| `--primary-hover` | `#124AA9` |
-| `--border` | `#D7DDE2` |
-| `--muted` | `#EDF4FF` |
-| `--muted-foreground` | `#526170` |
-
-## Pages
-
-| Route | Description |
-|---|---|
-| `/` | Homepage (all sections) |
-| `/shop` | Product catalogue |
-| `/custom/3d-printing` | Custom print request form |
-| `/how-it-works` | 3-step process page |
-| `/about` | About the workshop |
-| `/track-order` | Order tracking |
+| Path | Responsibility |
+| --- | --- |
+| [src/app](src/app) | Storefront, admin pages, and App Router endpoints |
+| [src/components](src/components) | Shared and feature-specific UI |
+| [src/lib](src/lib) | Auth, validation, repositories, storage, and other server boundaries |
+| [src/services](src/services) | Service interfaces and implementations |
+| [prisma](prisma) | Schema and migrations |
+| [docs](docs) | Current guidance and historical reference |

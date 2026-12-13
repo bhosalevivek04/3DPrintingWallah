@@ -1,9 +1,11 @@
 # Cloudflare Deployment Plan: Next.js 16 on Cloudflare Workers
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Target Architecture:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4  
-**Edge Execution Platform:** Cloudflare Workers via OpenNext  
-**Status:** Architectural Blueprint & Feasibility Audit  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Target Architecture:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4
+**Edge Execution Platform:** Cloudflare Workers via OpenNext
+**Status:** Architectural Blueprint & Feasibility Audit
 
 ---
 

@@ -1,9 +1,11 @@
 # Phase 1: Infrastructure Setup & Pre-Flight Verification Report
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Target Environment:** Cloudflare Workers, Cloudflare R2, Neon PostgreSQL, Prisma ORM  
-**Phase:** Phase 1 — Cloudflare Infrastructure Provisioning  
-**Status:** Completed & Validated — Awaiting Approval for Phase 2  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Target Environment:** Cloudflare Workers, Cloudflare R2, Neon PostgreSQL, Prisma ORM
+**Phase:** Phase 1 — Cloudflare Infrastructure Provisioning
+**Status:** Completed & Validated — Awaiting Approval for Phase 2
 
 ---
 
@@ -22,7 +24,7 @@ All 42 static, dynamic, and API routes compile cleanly with zero TypeScript erro
 | **Prisma ORM (v7.10.1)** | **Configured & Validated** | Full relational schema defined in `prisma/schema.prisma`. Schema verified via `npx prisma validate`. Prisma Client generated to `node_modules/@prisma/client`. |
 | **Neon PostgreSQL Adapter** | **Configured & Validated** | `@prisma/adapter-neon` and `@neondatabase/serverless` integrated via singleton in `src/lib/db/prisma.ts`. |
 | **Cloudflare Workers Deployment** | **Configured & Validated** | `wrangler.jsonc` created with `nodejs_compat` and asset binding for OpenNext build output. |
-| **Cloudflare R2 Bucket Binding** | **Configured in Template** | Bound in `wrangler.jsonc` as `newtronlabs-models-private`. Private access policy defined in `R2_STORAGE_ARCHITECTURE.md`. |
+| **Cloudflare R2 Bucket Binding** | **Configured in Template** | Bound in `wrangler.jsonc` as `newtronlabs-models-private`. Private access policy defined in `../plans/r2-storage-architecture.md`. |
 | **Database Connection Test Harness** | **Configured & Tested** | `src/lib/db/test-connectivity.ts` confirms graceful fallback to offline Mock Mode when unconfigured. |
 | **Neon Account & Database Instance** | **Awaiting Account Setup** | Free project needs to be created on [neon.tech](https://neon.tech) in `ap-south-1` (Mumbai) or `us-east-2`. |
 | **Cloudflare Account & R2 Bucket** | **Awaiting Account Setup** | Cloudflare account credentials, R2 bucket creation, and S3-compatible API token generation required before Phase 4. |
@@ -32,8 +34,8 @@ All 42 static, dynamic, and API routes compile cleanly with zero TypeScript erro
 ## 3. Required Environment Variables
 
 Two clean, zero-secret environment templates have been established:
-1. [`.env.example`](file:///c:/Users/bhosa/Downloads/Figma%20Newtronlabs/NewtronLabs/Frontend/3dprintingwallah/.env.example) — Complete production & staging specification.
-2. [`.env.local.example`](file:///c:/Users/bhosa/Downloads/Figma%20Newtronlabs/NewtronLabs/Frontend/3dprintingwallah/.env.local.example) — Safe local developer template enabling offline mock fallback.
+1. [`.env.example`](../../README.md) — Complete production & staging specification.
+2. [`.env.local.example`](../../README.md) — Safe local developer template enabling offline mock fallback.
 
 ```env
 # 1. Application URL
@@ -42,24 +44,24 @@ NODE_ENV="development"
 
 # 2. Neon PostgreSQL Connection Strings
 # Pooled connection string (PgBouncer) for application queries:
-DATABASE_URL="postgresql://user:password@ep-sample-123456-pooler.us-east-2.aws.neon.tech/newtronlabs?sslmode=require&pgbouncer=true"
+DATABASE_URL="<set locally>"
 # Direct connection string for Prisma CLI migrations:
-DIRECT_URL="postgresql://user:password@ep-sample-123456.us-east-2.aws.neon.tech/newtronlabs?sslmode=require"
+DIRECT_URL="<set locally>"
 
 # 3. Cloudflare R2 Credentials (Private 3D Model Bucket)
-R2_ACCOUNT_ID="your_cloudflare_account_id"
-R2_ACCESS_KEY_ID="your_r2_s3_api_access_key_id"
-R2_SECRET_ACCESS_KEY="your_r2_s3_api_secret_access_key"
+R2_ACCOUNT_ID="<set locally>"
+R2_ACCESS_KEY_ID="<set locally>"
+R2_SECRET_ACCESS_KEY="<set locally>"
 R2_BUCKET_NAME="newtronlabs-models-private"
 
 # 4. Authentication (NextAuth.js / Auth.js v5)
-AUTH_SECRET="your_32_character_hex_secret"
+AUTH_SECRET="<set locally>"
 AUTH_TRUST_HOST="true"
 
 # 5. Transactional Email (Resend or SMTP)
-RESEND_API_KEY=""
-BUSINESS_EMAIL="support@newtronlabs.in"
-NOTIFICATION_EMAIL="workshop@newtronlabs.in"
+RESEND_API_KEY="<set locally>"
+BUSINESS_EMAIL="team@example.com"
+NOTIFICATION_EMAIL="team@example.com"
 ```
 
 ---

@@ -1,10 +1,12 @@
 # Database Architecture Blueprint: Neon PostgreSQL & Prisma ORM
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Primary Database:** Neon PostgreSQL (Serverless)  
-**ORM / Data Access Layer:** Prisma ORM with `@prisma/adapter-neon`  
-**Runtime:** Cloudflare Workers (Edge V8) & Node.js 20+  
-**Status:** Architectural Blueprint & Repository Integration Design  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Primary Database:** Neon PostgreSQL (Serverless)
+**ORM / Data Access Layer:** Prisma ORM with `@prisma/adapter-neon`
+**Runtime:** Cloudflare Workers (Edge V8) & Node.js 20+
+**Status:** Architectural Blueprint & Repository Integration Design
 
 ---
 
@@ -56,10 +58,10 @@ Cloudflare Workers spin up thousands of ephemeral instances on demand. If every 
 ### Environment Configuration:
 ```env
 # Pooled connection string for runtime application queries (via PgBouncer)
-DATABASE_URL="postgresql://user:password@ep-cool-dawn-123456-pooler.us-east-2.aws.neon.tech/newtronlabs?sslmode=require&pgbouncer=true"
+DATABASE_URL="<set locally>"
 
 # Direct connection string for Prisma migrations & schema changes
-DIRECT_URL="postgresql://user:password@ep-cool-dawn-123456.us-east-2.aws.neon.tech/newtronlabs?sslmode=require"
+DIRECT_URL="<set locally>"
 ```
 
 ---

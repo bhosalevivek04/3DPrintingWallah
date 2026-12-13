@@ -1,8 +1,10 @@
 # Free-Tier Cost Model & Upgrade Roadmap
 
-**Project:** NewtronLabs / 3D Printing Wallah  
-**Core Strategy:** Zero-Cost Initial Launch with Independent Service Scalability  
-**Status:** Cost Analysis & Capacity Planning  
+> Historical reference. Implementation status, commands, limits, and design proposals may no longer apply. Start with the [current documentation index](../../README.md) before using these notes.
+
+**Project:** NewtronLabs / 3D Printing Wallah
+**Core Strategy:** Zero-Cost Initial Launch with Independent Service Scalability
+**Status:** Cost Analysis & Capacity Planning
 
 ---
 
