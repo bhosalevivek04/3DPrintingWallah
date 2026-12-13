@@ -1,173 +1,120 @@
 "use client";
 
-import React, { useState } from "react";
-import { UploadedModelMetadata } from "@/types/custom-print";
-import {
-  Box,
-  RotateCcw,
-  ZoomIn,
-  Move,
-  Layers,
-  Sparkles,
-  Maximize2,
-  Eye,
-  Info,
-} from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { getStoredModel } from "@/lib/storage/model-storage";
+import { canPreviewStl, getStlPreviewBlob } from "@/lib/preview/stl-preview-source";
+import { MAX_STL_PREVIEW_BYTES } from "@/lib/preview/stl-preview-limits";
+import type { StlPreviewGeometry } from "@/lib/preview/stl-preview";
+import type { StlWorkerResponse } from "@/lib/preview/stl-preview.worker";
+import type { UploadedModelMetadata } from "@/types/custom-print";
 
-interface CustomModelPreviewProps {
-  modelFile: UploadedModelMetadata | null;
-  className?: string;
+const StlViewport = dynamic(() => import("./stl-viewport"), {
+  ssr: false,
+  loading: () => <p role="status" className="px-4 py-10 text-sm">Starting the viewer…</p>,
+});
+
+type Result =
+  | { id: string; geometry: StlPreviewGeometry }
+  | { id: string; message: string };
+
+const limitMessage = "This model exceeds the preview limit (24 MiB or 400,000 triangles). You can still use the original file if it meets the upload requirements.";
+
+function dimension(value: number) {
+  return value !== 0 && (value < 0.01 || value >= 1_000_000)
+    ? value.toExponential(2)
+    : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
-/**
- * CustomModelPreview
- * Architecture-ready viewport component prepared for WebGL / Three.js 3D viewer integration.
- * In this phase, displays a clean Figma-aligned studio viewport placeholder with
- * model metadata, simulated orbit/zoom controls, and adapter architecture notes.
- */
-export function CustomModelPreview({ modelFile, className = "" }: CustomModelPreviewProps) {
-  const [activeAngle, setActiveAngle] = useState<"iso" | "front" | "top" | "side">("iso");
-  const [wireframeMode, setWireframeMode] = useState(false);
+export function CustomModelPreview({
+  modelFile, className = "",
+}: { modelFile: UploadedModelMetadata | null; className?: string }) {
+  const [result, setResult] = useState<Result | null>(null);
+  const id = modelFile?.id;
+  const extension = modelFile?.extension;
+  const blob = modelFile?.blob;
+  const size = modelFile?.size;
 
+  useEffect(() => {
+    if (!id || !extension || !canPreviewStl(extension) || (size ?? 0) > MAX_STL_PREVIEW_BYTES) return;
+
+    let cancelled = false;
+    let finished = false;
+    const controller = new AbortController();
+    let worker: Worker | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (value: Result) => {
+      if (cancelled || finished) return;
+      finished = true;
+      if (timer !== undefined) clearTimeout(timer);
+      worker?.terminate();
+      if (!cancelled) setResult(value);
+    };
+
+    void (async () => {
+      if (typeof Worker === "undefined") {
+        finish({ id, message: "This browser cannot start the interactive preview. You can still use the original file." });
+        return;
+      }
+      try {
+        const selected = await getStlPreviewBlob({ id, blob }, getStoredModel, controller.signal);
+        if (cancelled) return;
+        if (!selected) {
+          finish({ id, message: "The saved file is no longer in this browser. Re-select it to preview." });
+          return;
+        }
+        if (selected.size > MAX_STL_PREVIEW_BYTES) {
+          finish({ id, message: limitMessage });
+          return;
+        }
+        worker = new Worker(new URL("../../lib/preview/stl-preview.worker.ts", import.meta.url), { type: "module" });
+        worker.onmessage = ({ data }: MessageEvent<StlWorkerResponse>) => {
+          if (data.ok) finish({ id, geometry: data.geometry });
+          else finish({ id, message: data.code === "limit" ? limitMessage : "This STL could not be previewed. Preview does not validate the file for printing." });
+        };
+        worker.onerror = () => finish({ id, message: "The preview could not start. You can still use the original file." });
+        timer = setTimeout(() => finish({ id, message: "The preview took too long. You can continue with the original file." }), 15_000);
+        worker.postMessage(selected);
+      } catch {
+        finish({ id, message: "The preview could not read this file. You can still continue without a preview." });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (timer !== undefined) clearTimeout(timer);
+      worker?.terminate();
+    };
+  }, [id, extension, blob, size]);
+
+  const current = result?.id === id ? result : null;
+  const unsupported = modelFile && !canPreviewStl(modelFile.extension);
+  const limited = modelFile && modelFile.size > MAX_STL_PREVIEW_BYTES;
   return (
-    <div
-      className={`relative flex flex-col rounded-2xl border border-[var(--color-border-inverse)] bg-[var(--color-surface-inverse)] text-white overflow-hidden shadow-sm select-none ${className}`}
-      aria-label="3D Model Preview Viewport"
-    >
-      {/* Top Bar: Viewport Status & Format Badge */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-stone-800 bg-stone-900/80 backdrop-blur-xs text-xs z-10">
-        <div className="flex items-center gap-2">
-          <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-semibold text-stone-200">
-            {modelFile ? "Model Viewport" : "Viewport Standby"}
-          </span>
-          {modelFile && (
-            <span className="px-2 py-0.5 rounded-md bg-stone-800 text-stone-300 font-mono text-[10px] uppercase border border-stone-700">
-              {modelFile.extension.replace(".", "")}
-            </span>
-          )}
-        </div>
-
-        {/* View Angle Shortcuts */}
-        {modelFile && (
-          <div className="flex items-center gap-1 bg-stone-800/80 rounded-lg p-0.5 border border-stone-700 text-[11px]">
-            <button
-              type="button"
-              onClick={() => setActiveAngle("iso")}
-              className={`px-2 py-0.5 rounded transition-colors ${
-                activeAngle === "iso" ? "bg-[var(--primary)] text-white font-bold" : "text-stone-400 hover:text-white"
-              }`}
-            >
-              Isometric
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveAngle("front")}
-              className={`px-2 py-0.5 rounded transition-colors ${
-                activeAngle === "front" ? "bg-[var(--primary)] text-white font-bold" : "text-stone-400 hover:text-white"
-              }`}
-            >
-              Front
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveAngle("top")}
-              className={`px-2 py-0.5 rounded transition-colors ${
-                activeAngle === "top" ? "bg-[var(--primary)] text-white font-bold" : "text-stone-400 hover:text-white"
-              }`}
-            >
-              Top
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Main Viewport Stage */}
-      <div className="relative min-h-[280px] sm:min-h-[340px] flex items-center justify-center p-6 overflow-hidden">
-        {/* Subtle 3D Studio Grid Background */}
-        <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{
-            backgroundImage: `
-              radial-gradient(circle at center, rgba(37, 99, 235, 0.15) 0%, transparent 70%),
-              linear-gradient(to right, #333 1px, transparent 1px),
-              linear-gradient(to bottom, #333 1px, transparent 1px)
-            `,
-            backgroundSize: "100% 100%, 32px 32px, 32px 32px",
-          }}
-        />
-
-        {modelFile ? (
-          /* When a model is selected */
-          <div className="relative z-10 flex flex-col items-center text-center max-w-sm px-4">
-            {/* Visual 3D Hologram / Placeholder Frame */}
-            <div className="relative mb-5 flex h-24 w-24 items-center justify-center rounded-2xl bg-[#142333] border border-stone-700 shadow-md">
-              <Box className="h-12 w-12 text-stone-200" strokeWidth={1.5} />
-              <div className="absolute -inset-1 rounded-2xl border border-[var(--primary)]/30 animate-pulse pointer-events-none" />
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-700/50 text-blue-300 text-xs font-semibold mb-2">
-              <Sparkles className="h-3.5 w-3.5 text-blue-400" />
-              <span>Interactive 3D Preview Coming Soon</span>
-            </div>
-
-            <h3 className="text-sm font-bold text-stone-100 truncate max-w-full">
-              {modelFile.name}
-            </h3>
-            <p className="text-xs text-stone-400 mt-1">
-              {modelFile.formattedSize} • Geometry parsed & stored locally
-            </p>
-
-            <p className="text-[11px] text-stone-400 mt-3 leading-relaxed bg-stone-900/80 p-2.5 rounded-xl border border-stone-800">
-              In upcoming releases, our WebGL 3D engine will render full orbit, zoom, pan, and real-time mesh wall-thickness checks for {modelFile.extension.toUpperCase()} models right here.
-            </p>
-          </div>
-        ) : (
-          /* Empty / Standby State */
-          <div className="relative z-10 flex flex-col items-center text-center max-w-xs px-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-800/80 border border-stone-700 text-stone-400 mb-4">
-              <Box className="h-8 w-8 text-stone-400" strokeWidth={1.5} />
-            </div>
-            <h4 className="text-sm font-bold text-stone-200">
-              Interactive 3D Preview Coming Soon
-            </h4>
-            <p className="text-xs text-stone-400 mt-1 leading-relaxed">
-              Upload a 3D model (.stl, .obj, .3mf, .glb, .gltf) to prepare geometry inspection and printing specifications.
-            </p>
-          </div>
-        )}
-
-        {/* Viewport Floating Controls Toolbar (Future 3D Controls Preview) */}
-        {modelFile && (
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-stone-400 bg-stone-900/90 backdrop-blur-xs px-3 py-2 rounded-xl border border-stone-800">
-            <div className="flex items-center gap-2 text-[11px]">
-              <span className="flex items-center gap-1">
-                <RotateCcw className="h-3 w-3 text-stone-400" /> Orbit
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <ZoomIn className="h-3 w-3 text-stone-400" /> Zoom
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1">
-                <Move className="h-3 w-3 text-stone-400" /> Pan
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setWireframeMode(!wireframeMode)}
-              className={`flex items-center gap-1 text-[11px] px-2 py-0.5 rounded cursor-pointer transition-colors ${
-                wireframeMode ? "bg-blue-600 text-white font-bold" : "hover:text-stone-200"
-              }`}
-              title="Toggle Mesh Inspection mode"
-            >
-              <Layers className="h-3 w-3" />
-              <span>{wireframeMode ? "Mesh: Wireframe" : "Mesh: Solid"}</span>
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    <section aria-label="3D model preview" className={"rounded-xl border border-[var(--border)] bg-white p-4 " + className}>
+      <h3 className="text-sm font-bold text-[var(--foreground)]">3D model preview</h3>
+      <p className="mb-3 mt-1 text-xs text-[var(--muted-foreground)]">Preview stays in this browser until you submit the request.</p>
+      {modelFile && <p className="mb-2 break-all text-sm font-medium">{modelFile.name}</p>}
+      {!modelFile ? (
+        <p className="rounded-lg bg-[var(--muted)] p-4 text-sm">Choose an STL file to see an interactive preview.</p>
+      ) : unsupported ? (
+        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">Interactive preview currently supports STL only. You can still submit this accepted format.</p>
+      ) : limited ? (
+        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">{limitMessage}</p>
+      ) : !current ? (
+        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">Preparing your STL preview…</p>
+      ) : "message" in current ? (
+        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">{current.message}</p>
+      ) : (
+        <>
+          <StlViewport key={current.id} geometry={current.geometry} />
+          <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+            Approximate size (assuming mm): {current.geometry.size.map(dimension).join(" × ")} mm.
+            STL files do not store units.
+          </p>
+        </>
+      )}
+    </section>
   );
 }
