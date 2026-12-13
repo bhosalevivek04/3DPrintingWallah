@@ -1,28 +1,46 @@
 "use client";
 
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, ArrowRight, Layers, Palette, Sparkles, Box, Wrench, Gamepad2, Gift } from "lucide-react";
-import { ProductCategory } from "@/types/product";
+import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { AdminCategory } from "@/types/admin";
+import { fetchCategoriesFromApi } from "@/lib/api/catalogue-client";
 
 interface CategoryCardItem {
-  category: ProductCategory;
+  category: string;
   title: string;
   count: string;
   description: string;
   image: string;
-  iconName: string;
 }
 
-const CATEGORIES_DATA: CategoryCardItem[] = [
+interface CategoryShowcaseCarouselProps {
+  categories?: AdminCategory[];
+  productCounts?: Record<string, number>;
+}
+
+/**
+ * Resolves known placeholder asset paths that are not present in public/images/
+ * to verified existing assets without modifying database records.
+ */
+const CATEGORY_IMAGE_FALLBACKS: Record<string, string> = {
+  "/images/product-lowpoly-fox.webp": "/images/concept-texture.webp",
+  "/images/product-voronoi-lamp.webp": "/images/hero-workshop.webp",
+  "/images/product-mini-dragon.webp": "/images/concept-modular.webp",
+  "/images/product-controller-stand.webp": "/images/concept-texture.webp",
+  "/images/product-samurai-bust.webp": "/images/concept-texture.webp",
+  "/images/product-headphone-stand.webp": "/images/concept-texture.webp",
+  "/images/concept-custom.webp": "/images/custom-print-progress.webp",
+};
+
+const DEFAULT_FALLBACK_CARDS: CategoryCardItem[] = [
   {
     category: "Collectibles",
     title: "Collectibles & Figurines",
     count: "12+ models",
     description: "Detailed hand-finished display sculptures and anime models.",
-    image: "/images/product-samurai-bust.webp",
-    iconName: "Sparkles",
+    image: "/images/concept-texture.webp",
   },
   {
     category: "Planters",
@@ -30,7 +48,6 @@ const CATEGORIES_DATA: CategoryCardItem[] = [
     count: "8+ designs",
     description: "Fluted geometric desk planters with integrated drainage.",
     image: "/images/product-ribbed-planter.webp",
-    iconName: "Layers",
   },
   {
     category: "Desk Accessories",
@@ -38,38 +55,95 @@ const CATEGORIES_DATA: CategoryCardItem[] = [
     count: "15+ designs",
     description: "Modular organizers, cable docks, and chamfered trays.",
     image: "/images/product-desk-tray.webp",
-    iconName: "Box",
   },
   {
     category: "Gaming",
     title: "Gaming & Headphone Stands",
     count: "6+ accessories",
     description: "Sculpted controller docks and ergonomic battle-station accessories.",
-    image: "/images/product-headphone-stand.webp",
-    iconName: "Gamepad2",
+    image: "/images/concept-texture.webp",
   },
   {
     category: "Miniatures",
     title: "High-Detail Miniatures",
     count: "10+ miniatures",
     description: "High-precision resin miniatures for tabletop gaming and painting.",
-    image: "/images/hero-workshop.webp",
-    iconName: "Palette",
+    image: "/images/concept-modular.webp",
   },
   {
     category: "Custom Creations",
     title: "Custom 3D Printing",
     count: "Bespoke",
     description: "Turn your custom STL or CAD model into a physical prototype.",
-    image: "/images/concept-custom.webp",
-    iconName: "Wrench",
+    image: "/images/custom-print-progress.webp",
   },
 ];
 
-export function CategoryShowcaseCarousel() {
+function resolveCategoryImage(rawImage?: string): string {
+  if (!rawImage) return "/images/hero-workshop.webp";
+  return CATEGORY_IMAGE_FALLBACKS[rawImage] ?? rawImage;
+}
+
+export function CategoryShowcaseCarousel({
+  categories,
+  productCounts,
+}: CategoryShowcaseCarouselProps = {}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [fetchedCategories, setFetchedCategories] = useState<AdminCategory[] | null>(null);
+
+  useEffect(() => {
+    // Avoid duplicate fetching when SSR HomePage passes categories
+    if (categories && categories.length > 0) return;
+
+    const controller = new AbortController();
+    fetchCategoriesFromApi(
+      { activeOnly: true, pageSize: 50 },
+      { signal: controller.signal }
+    )
+      .then((res) => {
+        if (res.categories.length > 0) {
+          setFetchedCategories(res.categories);
+        }
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.name === "AbortError") return;
+        console.warn("Could not load category showcase from API:", err);
+      });
+
+    return () => controller.abort();
+  }, [categories]);
+
+  const cards: CategoryCardItem[] = useMemo(() => {
+    const source =
+      categories && categories.length > 0 ? categories : fetchedCategories;
+
+    if (!source || source.length === 0) {
+      return DEFAULT_FALLBACK_CARDS;
+    }
+
+    return source
+      .filter((c) => c.isActive)
+      .map((c) => {
+        const countNum =
+          productCounts?.[c.name] ?? c.productCount ?? 0;
+        const countLabel =
+          c.slug === "custom-creations"
+            ? "Bespoke"
+            : countNum > 0
+            ? `${countNum} ${countNum === 1 ? "design" : "designs"}`
+            : "Curated";
+
+        return {
+          category: c.name,
+          title: c.name,
+          count: countLabel,
+          description: c.description,
+          image: resolveCategoryImage(c.image),
+        };
+      });
+  }, [categories, fetchedCategories, productCounts]);
 
   const checkScroll = useCallback(() => {
     if (!scrollRef.current) return;
@@ -88,7 +162,7 @@ export function CategoryShowcaseCarousel() {
       el.removeEventListener("scroll", checkScroll);
       window.removeEventListener("resize", checkScroll);
     };
-  }, [checkScroll]);
+  }, [checkScroll, cards.length]);
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -152,7 +226,7 @@ export function CategoryShowcaseCarousel() {
           ref={scrollRef}
           className="flex items-stretch gap-5 overflow-x-auto scrollbar-none scroll-smooth pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
         >
-          {CATEGORIES_DATA.map((cat) => (
+          {cards.map((cat) => (
             <Link
               key={cat.category}
               href={`/shop?category=${encodeURIComponent(cat.category)}`}

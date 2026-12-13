@@ -2,24 +2,25 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
   Search,
   Bell,
   ExternalLink,
   ChevronRight,
-  ShieldCheck,
-  User,
   LogOut,
   Sliders,
 } from "lucide-react";
 import { notificationService } from "@/services/notification-service";
 import { AdminNotificationsDropdown } from "./admin-notifications-dropdown";
 import { AdminSearchModal } from "./admin-search-modal";
+import { ROLE_LABELS } from "@/lib/auth/permissions";
+import type { SafeAdminAccount } from "@/lib/repositories/admin-auth-repository";
 
 interface AdminHeaderProps {
   onOpenMobile: () => void;
+  adminUser: SafeAdminAccount;
 }
 
 const SECTION_TITLES: Record<string, { title: string; category: string }> = {
@@ -38,12 +39,21 @@ const SECTION_TITLES: Record<string, { title: string; category: string }> = {
   "/admin/settings": { title: "Workshop Settings", category: "Configuration" },
 };
 
-export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AD";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function AdminHeader({ onOpenMobile, adminUser }: AdminHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     notificationService.getUnreadCount().then(setUnreadCount);
@@ -52,6 +62,24 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
   const currentSection = SECTION_TITLES[pathname] || {
     title: "Workshop Operations",
     category: "Admin",
+  };
+
+  const roleLabel = ROLE_LABELS[adminUser.role] || adminUser.role;
+  const initials = getInitials(adminUser.name);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await fetch("/api/admin/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+    } finally {
+      setProfileOpen(false);
+      router.replace("/admin/login");
+      router.refresh();
+    }
   };
 
   return (
@@ -83,7 +111,6 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
 
           {/* Right: Quick Search, Notifications, Store Link & Profile */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Search Trigger */}
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -96,7 +123,6 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
               </kbd>
             </button>
 
-            {/* Notification Bell */}
             <div className="relative">
               <button
                 type="button"
@@ -116,7 +142,6 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
               />
             </div>
 
-            {/* Storefront Link */}
             <Link
               href="/"
               target="_blank"
@@ -126,7 +151,7 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
               <ExternalLink className="h-3 w-3" />
             </Link>
 
-            {/* Admin Profile Dropdown */}
+            {/* Verified Admin Profile Dropdown */}
             <div className="relative">
               <button
                 type="button"
@@ -134,15 +159,15 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
                 className="flex items-center gap-2 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-stone-100 transition-colors cursor-pointer"
               >
                 <div className="h-7 w-7 rounded-full bg-stone-200 border border-stone-300 flex items-center justify-center text-xs font-bold text-stone-700">
-                  WM
+                  {initials}
                 </div>
                 <div className="hidden xl:flex flex-col text-left">
                   <span className="text-xs font-bold leading-tight text-[var(--foreground)]">
-                    Workshop Admin
+                    {adminUser.name}
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Technician Active
+                    {roleLabel}
                   </span>
                 </div>
               </button>
@@ -153,12 +178,14 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
                     className="fixed inset-0 z-40"
                     onClick={() => setProfileOpen(false)}
                   />
-                  <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl bg-white border border-[var(--border)] shadow-xl p-2 animate-in fade-in slide-in-from-top-2 text-xs">
+                  <div className="absolute right-0 top-12 z-50 w-60 rounded-2xl bg-white border border-[var(--border)] shadow-xl p-2 animate-in fade-in slide-in-from-top-2 text-xs">
                     <div className="p-2 border-b border-[var(--border)] mb-1">
-                      <strong className="block text-[var(--foreground)]">Workshop Manager</strong>
-                      <span className="text-[11px] text-[var(--muted-foreground)]">workshop@newtronlabs.in</span>
+                      <strong className="block text-[var(--foreground)]">{adminUser.name}</strong>
+                      <span className="text-[11px] text-[var(--muted-foreground)] block truncate">
+                        {adminUser.email}
+                      </span>
                       <span className="mt-1 inline-block px-1.5 py-0.5 rounded-sm bg-blue-50 text-[var(--primary)] text-[10px] font-bold">
-                        Lead Admin (Mock)
+                        {roleLabel}
                       </span>
                     </div>
 
@@ -168,7 +195,7 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
                       className="flex items-center gap-2 p-2 rounded-lg text-stone-600 hover:bg-stone-50 font-medium"
                     >
                       <Sliders className="h-3.5 w-3.5" />
-                      <span>Settings & Preferences</span>
+                      <span>Settings &amp; Preferences</span>
                     </Link>
 
                     <Link
@@ -182,9 +209,15 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
 
                     <div className="border-t border-[var(--border)] my-1" />
 
-                    <div className="p-2 text-[10px] text-amber-700 bg-amber-50 rounded-lg">
-                      Frontend demonstration mode. Role-based access control will be connected in backend phase.
-                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={isLoggingOut}
+                      className="w-full flex items-center gap-2 p-2 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>{isLoggingOut ? "Signing out..." : "Sign Out"}</span>
+                    </button>
                   </div>
                 </>
               )}
@@ -193,7 +226,6 @@ export function AdminHeader({ onOpenMobile }: AdminHeaderProps) {
         </div>
       </header>
 
-      {/* Global Search Dialog */}
       <AdminSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );

@@ -11,7 +11,8 @@
     "validate:worker": "wrangler deploy --dry-run",
     "cf:typegen": "node -e \"require('node:fs').mkdirSync('.wrangler/types',{recursive:true})\" && wrangler types --env-interface CloudflareEnv .wrangler/types/cloudflare-env.d.ts",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:focused": "node scripts/run-focused-tests.mjs all"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",

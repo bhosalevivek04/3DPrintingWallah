@@ -1,6 +1,7 @@
 import { ProductAvailability } from "@/types/product";
 import { products } from "@/data/products";
 import { StockAdjustmentLog, StockAdjustmentReason } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface InventoryItemState {
   productId: string;
@@ -202,4 +203,4 @@ class MockInventoryService implements IInventoryService {
   }
 }
 
-export const inventoryService = new MockInventoryService();
+export const inventoryService = guardMockService(new MockInventoryService());

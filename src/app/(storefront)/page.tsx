@@ -6,8 +6,13 @@ import { CustomPrintingSection } from "@/components/home/custom-printing-section
 import { HowItWorksSection } from "@/components/home/how-it-works-section";
 import { WhyChooseSection } from "@/components/home/why-choose-section";
 import { FAQSection } from "@/components/home/faq-section";
-import { productService } from "@/services/product-service";
+import {
+  getServerCategoryRepository,
+  getServerProductRepository,
+} from "@/lib/repositories";
 import type { Metadata } from "next";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "3D Printing Wallah — Ideas into objects. Made with 3D Printing Wallah.",
@@ -16,7 +21,20 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const allProducts = await productService.getAllProducts();
+  const productRepo = getServerProductRepository();
+  const categoryRepo = getServerCategoryRepository();
+
+  const [allProducts, allCategories] = await Promise.all([
+    productRepo.getAllProducts(),
+    categoryRepo.getAllCategories(),
+  ]);
+
+  const activeCategories = allCategories.filter((c) => c.isActive);
+  const categoryProductCounts: Record<string, number> = {};
+  for (const product of allProducts) {
+    const key = product.category === "Anime Figures" ? "Collectibles" : product.category;
+    categoryProductCounts[key] = (categoryProductCounts[key] ?? 0) + 1;
+  }
 
   const bestSellers = allProducts.filter(
     (p) => p.badge === "Bestseller" || p.bestseller || (p.reviewCount && p.reviewCount >= 20)
@@ -51,7 +69,10 @@ export default async function HomePage() {
       />
 
       {/* 3. Explore Categories Interactive Carousel */}
-      <CategoryShowcaseCarousel />
+      <CategoryShowcaseCarousel
+        categories={activeCategories}
+        productCounts={categoryProductCounts}
+      />
 
       {/* 4. Featured Products Carousel */}
       <ProductShowcaseCarousel

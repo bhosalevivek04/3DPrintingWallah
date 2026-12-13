@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateContactEnquiry } from "@/lib/validations/contact-schema";
 import { enquiryService } from "@/services/enquiry-service";
+import {
+  RepositoryError,
+  prismaEnquiryRepository,
+  shouldUseMockData,
+} from "@/lib/repositories";
+import {
+  EmailDispatchResult,
+  sendContactEnquiryEmails,
+} from "@/lib/email/order-email-service";
 
 // Maximum allowable request body size (50 KB)
 const MAX_BODY_BYTES = 50 * 1024;
+const IDEMPOTENCY_PATTERN = /^[a-zA-Z0-9_-]{8,128}$/;
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,7 +29,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rawBody = await req.json();
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid JSON payload.",
+        },
+        { status: 400 }
+      );
+    }
 
     // 2. Validate and sanitize inputs
     const validation = validateContactEnquiry(rawBody);
@@ -34,54 +55,103 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, phone, subject, message } = validation.data;
+    const headerKey = req.headers.get("x-idempotency-key")?.trim();
+    if (headerKey && !IDEMPOTENCY_PATTERN.test(headerKey)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Validation failed: Invalid idempotency key format.",
+        },
+        { status: 400 }
+      );
+    }
 
-    // 3. Store enquiry via service abstraction
-    const enquiry = await enquiryService.createEnquiry({
-      customerName: name,
-      email,
-      phone,
-      subject,
-      message,
-    });
+    const validatedInput = validation.data;
 
-    // 4. Email Notification Adapter Check
-    const hasSmtp = Boolean(
-      process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
-    );
-    const hasResend = Boolean(process.env.RESEND_API_KEY);
+    // 3. Persist enquiry (Neon PostgreSQL by default when DATABASE_URL is configured)
+    const useMock = shouldUseMockData();
+    let enquiry;
+    let isDuplicate = false;
 
-    let emailDelivered = false;
-    let emailStatusNote = "Awaiting transactional email provider (SMTP / Resend) configuration.";
-
-    if (hasSmtp || hasResend) {
-      // In production with live provider:
-      // await sendContactNotificationEmail(...)
-      emailDelivered = true;
-      emailStatusNote = "Notification dispatched via configured mail provider.";
+    if (!useMock) {
+      const created = await prismaEnquiryRepository.createEnquiry(validatedInput, {
+        idempotencyKey: headerKey || undefined,
+      });
+      enquiry = created.enquiry;
+      isDuplicate = created.isDuplicate;
     } else {
-      console.log("-----------------------------------------------------------------");
-      console.log(`[Contact Enquiry Stored] ID: ${enquiry.id}`);
-      console.log(`Customer: ${name} <${email}> ${phone ? `(${phone})` : ""}`);
-      console.log(`Subject:  ${subject}`);
-      console.log(`Message:  ${message}`);
-      console.log("Note: Real email delivery not configured; saved to workshop queue.");
-      console.log("-----------------------------------------------------------------");
+      enquiry = await enquiryService.createEnquiry({
+        customerName: validatedInput.name,
+        email: validatedInput.email,
+        phone: validatedInput.phone,
+        subject: validatedInput.subject,
+        message: validatedInput.message,
+      });
+    }
+
+    // 4. Send Notification Email ONLY after successful persistence (never fake delivery)
+    let emailResult: EmailDispatchResult = {
+      sentToCustomer: false,
+      sentToTeam: false,
+      provider: "unconfigured",
+      status: "unconfigured",
+      notes: isDuplicate
+        ? "Duplicate submission replay; confirmation email was not re-sent."
+        : "Email service not invoked.",
+    };
+
+    if (!isDuplicate) {
+      try {
+        emailResult = await sendContactEnquiryEmails(enquiry);
+      } catch (emailErr) {
+        console.warn(
+          "[API /api/contact] Email notification failed after persistence:",
+          emailErr instanceof Error ? emailErr.message : "Unknown error"
+        );
+        emailResult = {
+          sentToCustomer: false,
+          sentToTeam: false,
+          provider: "unconfigured",
+          status: "failed",
+          notes: "Email dispatch failed; enquiry remains safely recorded.",
+        };
+      }
     }
 
     return NextResponse.json(
       {
         success: true,
         enquiryId: enquiry.id,
-        persistence: "stored_in_workshop_inbox",
-        emailDelivered,
-        emailStatusNote,
-        message: "Your message has been received and logged in the workshop queue.",
+        persistence: useMock ? "mock_workshop_inbox" : "neon_postgresql",
+        emailDelivered: emailResult.sentToCustomer && emailResult.sentToTeam,
+        emailStatusNote: emailResult.notes,
+        message: isDuplicate
+          ? "Your enquiry was already logged. Returning your existing reference ID."
+          : "Your message has been received and logged in the workshop queue.",
       },
-      { status: 201 }
+      { status: isDuplicate ? 200 : 201 }
     );
   } catch (err) {
-    console.error("[API /api/contact] Internal error:", err);
+    if (err instanceof RepositoryError) {
+      const status =
+        err.code === "VALIDATION_ERROR"
+          ? 400
+          : err.code === "DATABASE_UNAVAILABLE"
+          ? 503
+          : 500;
+      return NextResponse.json(
+        {
+          success: false,
+          error: err.message,
+        },
+        { status }
+      );
+    }
+
+    console.error(
+      "[API /api/contact] Internal error:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
     return NextResponse.json(
       {
         success: false,

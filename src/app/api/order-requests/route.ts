@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { productService } from "@/services/product-service";
-import {
-  CreateOrderRequestPayload,
-  OrderRequest,
-  OrderRequestResponse,
-} from "@/types/order";
+import { OrderRequest, OrderRequestResponse } from "@/types/order";
 import { CartItem } from "@/types/cart";
-import { sendOrderRequestEmails, EmailDispatchResult } from "@/lib/email/order-email-service";
+import {
+  sendOrderRequestEmails,
+  EmailDispatchResult,
+} from "@/lib/email/order-email-service";
+import { validateOrderRequestPayload } from "@/lib/validations/order-schema";
+import { generatePublicTrackingReference } from "@/lib/tracking/public-tracking";
+import {
+  RepositoryError,
+  prismaOrderRepository,
+  shouldUseMockData,
+} from "@/lib/repositories";
 
-// In-memory order requests repository for active instance/prototype
-// Global object attached for development HMR persistence
+// In-memory fallback repository strictly for offline prototype / USE_MOCK_DATA="true" mode
 const globalOrders = global as unknown as {
   __orderRequestsStore?: Map<string, OrderRequest>;
 };
@@ -20,142 +25,102 @@ if (!globalOrders.__orderRequestsStore) {
 
 export const ordersStore = globalOrders.__orderRequestsStore;
 
-function generateOrderId(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  return `NWL-ORD-${year}${month}${day}-${randomSuffix}`;
-}
-
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isValidPhone(phone: string): boolean {
-  const cleaned = phone.replace(/[\s\-\(\)\+]/g, "");
-  return cleaned.length >= 10 && cleaned.length <= 15 && /^\d+$/.test(cleaned);
-}
-
-function isValidPinCode(pin: string): boolean {
-  const cleaned = pin.replace(/\s/g, "");
-  return /^\d{6}$/.test(cleaned);
+function generateMockOrderId(): string {
+  return generatePublicTrackingReference("NWL-ORD");
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as CreateOrderRequestPayload;
-
-    // 1. Validate Customer Details
-    const { customer, items: rawItems } = body;
-    if (!customer) {
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
       return NextResponse.json<OrderRequestResponse>(
         {
           success: false,
-          message: "Validation failed: Customer details are required.",
-          error: "Missing customer details",
+          message: "Validation failed: Invalid JSON request body.",
+          error: "Invalid JSON",
         },
         { status: 400 }
       );
     }
 
-    if (!customer.fullName || customer.fullName.trim().length < 2) {
+    const headerKey = req.headers.get("x-idempotency-key");
+    const validation = validateOrderRequestPayload(rawBody, headerKey);
+
+    if (!validation.success || !validation.data) {
       return NextResponse.json<OrderRequestResponse>(
         {
           success: false,
-          message: "Validation failed: Please provide your full name (minimum 2 characters).",
-          error: "Invalid full name",
+          message: validation.firstError || "Validation failed.",
+          error: validation.firstError || "Invalid order request payload",
         },
         { status: 400 }
       );
     }
 
-    if (!customer.email || !isValidEmail(customer.email.trim())) {
+    const validatedInput = validation.data;
+
+    // 1. Live Neon PostgreSQL Path (Transactional Persistence)
+    if (!shouldUseMockData()) {
+      const { order, isDuplicate } = await prismaOrderRepository.createOrderRequest(
+        validatedInput,
+        { idempotencyKey: validatedInput.idempotencyKey }
+      );
+
+      // Dispatch email notifications ONLY after the transaction commits (and skip on duplicate replay)
+      let emailResult: EmailDispatchResult = {
+        sentToCustomer: false,
+        sentToTeam: false,
+        provider: "unconfigured",
+        status: "unconfigured",
+        notes: isDuplicate
+          ? "Duplicate submission replay; confirmation email was not re-sent."
+          : "Email service not invoked.",
+      };
+
+      if (!isDuplicate) {
+        try {
+          emailResult = await sendOrderRequestEmails(order);
+        } catch (emailErr) {
+          console.warn(
+            "[API /api/order-requests] Email notification failed after DB commit:",
+            emailErr instanceof Error ? emailErr.message : "Unknown error"
+          );
+          emailResult = {
+            sentToCustomer: false,
+            sentToTeam: false,
+            provider: "unconfigured",
+            status: "failed",
+            notes: "Email dispatch failed; order request remains safely stored.",
+          };
+        }
+      }
+
       return NextResponse.json<OrderRequestResponse>(
         {
-          success: false,
-          message: "Validation failed: Please provide a valid email address.",
-          error: "Invalid email",
+          success: true,
+          orderId: order.orderId,
+          order,
+          emailResult,
+          message: isDuplicate
+            ? "Your order request was already received. Returning your existing Reference ID."
+            : "Your order request has been received! Our workshop team will contact you shortly.",
         },
-        { status: 400 }
+        { status: isDuplicate ? 200 : 201 }
       );
     }
 
-    if (!customer.phone || !isValidPhone(customer.phone.trim())) {
-      return NextResponse.json<OrderRequestResponse>(
-        {
-          success: false,
-          message: "Validation failed: Please provide a valid 10-digit phone number.",
-          error: "Invalid phone number",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!customer.deliveryAddress || customer.deliveryAddress.trim().length < 5) {
-      return NextResponse.json<OrderRequestResponse>(
-        {
-          success: false,
-          message: "Validation failed: Please provide a complete delivery address.",
-          error: "Invalid address",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!customer.city || customer.city.trim().length < 2) {
-      return NextResponse.json<OrderRequestResponse>(
-        {
-          success: false,
-          message: "Validation failed: Please provide your city.",
-          error: "Invalid city",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!customer.state || customer.state.trim().length < 2) {
-      return NextResponse.json<OrderRequestResponse>(
-        {
-          success: false,
-          message: "Validation failed: Please provide your state.",
-          error: "Invalid state",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!customer.pinCode || !isValidPinCode(customer.pinCode.trim())) {
-      return NextResponse.json<OrderRequestResponse>(
-        {
-          success: false,
-          message: "Validation failed: Please provide a valid 6-digit PIN code.",
-          error: "Invalid PIN code",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 2. Validate Items
-    if (!rawItems || !Array.isArray(rawItems) || rawItems.length === 0) {
-      return NextResponse.json<OrderRequestResponse>(
-        {
-          success: false,
-          message: "Validation failed: Cart has no items to create an order request.",
-          error: "Empty items list",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 3. Server-side product lookup and verification (prevents client price forgery)
+    // 2. Explicit Mock Fallback Path (Only when USE_MOCK_DATA="true" or DATABASE_URL absent)
     const verifiedItems: CartItem[] = [];
     let calculatedSubtotal = 0;
     let totalQuantity = 0;
 
-    for (const rawItem of rawItems) {
-      const canonicalProduct = await productService.getProductById(rawItem.productId);
+    for (const rawItem of validatedInput.items) {
+      const canonicalProduct =
+        (await productService.getProductById(rawItem.productId)) ??
+        (await productService.getProductBySlug(rawItem.productId));
+
       if (!canonicalProduct) {
         return NextResponse.json<OrderRequestResponse>(
           {
@@ -167,7 +132,21 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (canonicalProduct.availability === "out_of_stock" && !canonicalProduct.allowBackorders) {
+      if (canonicalProduct.isQuoteBased || canonicalProduct.price === null) {
+        return NextResponse.json<OrderRequestResponse>(
+          {
+            success: false,
+            message: `Product "${canonicalProduct.name}" requires a bespoke quotation and cannot be ordered directly via checkout. Please submit a custom 3D printing request.`,
+            error: "Quote-based product cannot be ordered directly",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (
+        canonicalProduct.availability === "out_of_stock" &&
+        !canonicalProduct.allowBackorders
+      ) {
         return NextResponse.json<OrderRequestResponse>(
           {
             success: false,
@@ -178,11 +157,26 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const qty = Math.max(1, Math.min(rawItem.quantity || 1, canonicalProduct.stockQuantity || 99));
-      const unitPrice = canonicalProduct.price || 0;
+      const maxAllowed =
+        canonicalProduct.availability === "made_to_order" ||
+        !canonicalProduct.trackInventory
+          ? 10
+          : Math.min(canonicalProduct.stockQuantity ?? 10, 10);
 
-      calculatedSubtotal += unitPrice * qty;
-      totalQuantity += qty;
+      if (rawItem.quantity > maxAllowed) {
+        return NextResponse.json<OrderRequestResponse>(
+          {
+            success: false,
+            message: `Validation failed: Requested quantity (${rawItem.quantity}) for "${canonicalProduct.name}" exceeds available limit (${maxAllowed}).`,
+            error: "Quantity exceeds available stock",
+          },
+          { status: 400 }
+        );
+      }
+
+      const unitPrice = canonicalProduct.price;
+      calculatedSubtotal += unitPrice * rawItem.quantity;
+      totalQuantity += rawItem.quantity;
 
       verifiedItems.push({
         productId: canonicalProduct.id,
@@ -192,39 +186,31 @@ export async function POST(req: NextRequest) {
         image: canonicalProduct.images[0] || "/images/hero-workshop.webp",
         unitPrice,
         priceDisplay: canonicalProduct.priceDisplay,
-        quantity: qty,
+        quantity: rawItem.quantity,
         availability: canonicalProduct.availability,
-        maxAllowedQuantity: canonicalProduct.stockQuantity || 10,
-        selectedColor: rawItem.selectedColor || canonicalProduct.colors?.[0] || "Standard Finish",
+        maxAllowedQuantity: maxAllowed,
+        selectedColor:
+          rawItem.selectedColor || canonicalProduct.colors?.[0] || "Standard Finish",
         material: canonicalProduct.material,
       });
     }
 
-    // 4. Generate Order Reference ID
-    let orderId = generateOrderId();
+    let orderId = generateMockOrderId();
     while (ordersStore.has(orderId)) {
-      orderId = generateOrderId();
+      orderId = generateMockOrderId();
     }
 
     const timestamp = Date.now();
     const newOrder: OrderRequest = {
       orderId,
       status: "Request Submitted",
-      customer: {
-        fullName: customer.fullName.trim(),
-        email: customer.email.trim().toLowerCase(),
-        phone: customer.phone.trim(),
-        company: customer.company?.trim() || undefined,
-        deliveryAddress: customer.deliveryAddress.trim(),
-        city: customer.city.trim(),
-        state: customer.state.trim(),
-        pinCode: customer.pinCode.trim(),
-        preferredContactMethod: customer.preferredContactMethod || "whatsapp",
-        instructions: customer.instructions?.trim() || undefined,
-      },
+      paymentStatus: "Unpaid",
+      customer: validatedInput.customer,
       items: verifiedItems,
       totalQuantity,
       estimatedSubtotal: calculatedSubtotal,
+      shippingFee: 0,
+      grandTotal: calculatedSubtotal,
       paymentPolicyNote:
         "No online payment collected at checkout. Our workshop team will review the request, verify filament/materials, and contact you directly to confirm delivery and arrange payment.",
       createdAt: timestamp,
@@ -232,10 +218,8 @@ export async function POST(req: NextRequest) {
       estimatedReviewHours: 24,
     };
 
-    // Store in-memory
     ordersStore.set(orderId, newOrder);
 
-    // 5. Send Email Notifications (Customer acknowledgment + Workshop team alert)
     let emailResult: EmailDispatchResult = {
       sentToCustomer: false,
       sentToTeam: false,
@@ -246,7 +230,10 @@ export async function POST(req: NextRequest) {
     try {
       emailResult = await sendOrderRequestEmails(newOrder);
     } catch (emailErr) {
-      console.warn("Email service notice:", emailErr);
+      console.warn(
+        "Email service notice:",
+        emailErr instanceof Error ? emailErr.message : "Unknown error"
+      );
     }
 
     return NextResponse.json<OrderRequestResponse>(
@@ -255,101 +242,50 @@ export async function POST(req: NextRequest) {
         orderId,
         order: newOrder,
         emailResult,
-        message: "Your order request has been received! Our workshop team will contact you shortly.",
+        message:
+          "Your order request has been received! Our workshop team will contact you shortly.",
       },
       { status: 201 }
     );
   } catch (err) {
-    console.error("Order request error:", err);
+    if (err instanceof RepositoryError) {
+      const status =
+        err.code === "VALIDATION_ERROR"
+          ? 400
+          : err.code === "CONFLICT"
+          ? 409
+          : err.code === "DATABASE_UNAVAILABLE"
+          ? 503
+          : 500;
+      return NextResponse.json<OrderRequestResponse>(
+        {
+          success: false,
+          message: err.message,
+          error: err.code,
+        },
+        { status }
+      );
+    }
+
+    console.error(
+      "[API /api/order-requests] Unexpected error:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
     return NextResponse.json<OrderRequestResponse>(
       {
         success: false,
-        message: "An unexpected server error occurred while processing your order request. Please try again.",
-        error: err instanceof Error ? err.message : "Unknown error",
+        message:
+          "An unexpected server error occurred while processing your order request. Please try again.",
+        error: "Internal server error",
       },
       { status: 500 }
     );
   }
 }
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const ref = searchParams.get("ref");
-  const email = searchParams.get("email");
-
-  if (!ref && !email) {
-    return NextResponse.json(
-      { error: "Provide an Order Reference ID (?ref=NWL-ORD-...) to look up order tracking status." },
-      { status: 400 }
-    );
-  }
-
-  // 1. Reference ID Lookup with Sanitized Customer Projection
-  if (ref) {
-    const formattedRef = ref.toUpperCase().trim();
-    const found = ordersStore.get(formattedRef);
-    if (!found) {
-      return NextResponse.json(
-        { error: `No order request found matching reference ID "${ref}".` },
-        { status: 404 }
-      );
-    }
-
-    // Sanitize projection to protect customer PII
-    const nameParts = found.customer.fullName.trim().split(" ");
-    const firstName = nameParts[0] || "Customer";
-    const lastNameInitial = nameParts.length > 1 ? ` ${nameParts[nameParts.length - 1][0]}.` : "";
-
-    const emailParts = found.customer.email.split("@");
-    const maskedEmail = emailParts.length === 2
-      ? `${emailParts[0].slice(0, 2)}***@${emailParts[1]}`
-      : "Protected";
-
-    const cleanPhone = found.customer.phone.replace(/\D/g, "");
-    const maskedPhone = cleanPhone.length >= 4
-      ? `***-***-${cleanPhone.slice(-4)}`
-      : "Protected";
-
-    const sanitizedOrder = {
-      orderId: found.orderId,
-      status: found.status,
-      paymentStatus: found.paymentStatus,
-      totalQuantity: found.totalQuantity,
-      estimatedSubtotal: found.estimatedSubtotal,
-      createdAt: found.createdAt,
-      updatedAt: found.updatedAt,
-      estimatedReviewHours: found.estimatedReviewHours,
-      customer: {
-        fullName: `${firstName}${lastNameInitial}`,
-        email: maskedEmail,
-        phone: maskedPhone,
-        city: found.customer.city,
-        state: found.customer.state,
-        pinCode: found.customer.pinCode,
-        preferredContactMethod: found.customer.preferredContactMethod,
-      },
-      items: found.items.map((i) => ({
-        name: i.name,
-        quantity: i.quantity,
-        category: i.category,
-        selectedColor: i.selectedColor,
-      })),
-      courierName: found.courierName,
-      trackingNumber: found.trackingNumber,
-      dispatchDate: found.dispatchDate,
-      estimatedDeliveryDate: found.estimatedDeliveryDate,
-    };
-
-    return NextResponse.json({ success: true, order: sanitizedOrder });
-  }
-
-  // 2. Unauthenticated email querying is restricted to protect customer privacy
-  if (email) {
-    return NextResponse.json(
-      {
-        error: "Direct email enumeration is disabled for customer privacy. Please enter your unique Order Reference ID (e.g. NWL-ORD-...) to track status.",
-      },
-      { status: 403 }
-    );
-  }
+export async function GET() {
+  return NextResponse.json(
+    { success: false, error: "Unable to verify tracking details." },
+    { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

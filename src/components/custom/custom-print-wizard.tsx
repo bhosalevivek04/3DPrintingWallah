@@ -21,6 +21,7 @@ import { StepRequirements } from "@/components/custom/step-requirements";
 import { StepCustomer } from "@/components/custom/step-customer";
 import { RequestSummary } from "@/components/custom/request-summary";
 import { SubmissionConfirmation } from "@/components/custom/submission-confirmation";
+import { uploadModelToR2IfConfigured } from "@/lib/storage/r2-client-upload";
 import {
   FileUp,
   Sliders,
@@ -29,7 +30,6 @@ import {
   ArrowRight,
   ArrowLeft,
   AlertCircle,
-  Save,
 } from "lucide-react";
 
 const STEPS = [
@@ -49,22 +49,39 @@ export function CustomPrintWizard() {
   const [customerErrors, setCustomerErrors] = useState<Record<string, string>>({});
   const [stepWarning, setStepWarning] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadAuthorization, setUploadAuthorization] = useState<{
+    token: string;
+    email: string;
+    fileId: string;
+  } | null>(null);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] = useState<CustomPrintRequest | null>(null);
   const [draftSavedToast, setDraftSavedToast] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `cpr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  );
 
   // Restore draft from localStorage on mount if available
   useEffect(() => {
-    const draft = loadDraftFromStorage();
-    if (draft) {
-      if (draft.modelFile) setModelFile(draft.modelFile);
-      if (draft.requirements) setRequirements(draft.requirements);
-      if (draft.customer) setCustomer(draft.customer);
-      if (draft.activeStep && draft.activeStep >= 1 && draft.activeStep <= 4) {
-        // If they had a file, restore their step
-        if (draft.modelFile) setCurrentStep(draft.activeStep);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      const draft = loadDraftFromStorage();
+      if (draft) {
+        if (draft.modelFile) setModelFile(draft.modelFile);
+        if (draft.requirements) setRequirements(draft.requirements);
+        if (draft.customer) setCustomer(draft.customer);
+        if (draft.activeStep && draft.activeStep >= 1 && draft.activeStep <= 4) {
+          if (draft.modelFile) setCurrentStep(draft.activeStep);
+        }
       }
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Auto-save draft changes
@@ -168,11 +185,47 @@ export function CustomPrintWizard() {
 
     setIsSubmitting(true);
     setSubmissionError(null);
+    setUploadProgress(null);
 
     try {
+      const uploadResult = await uploadModelToR2IfConfigured(
+        modelFile,
+        customer.email,
+        idempotencyKey,
+        uploadAuthorization?.email === customer.email && uploadAuthorization.fileId === modelFile.id
+          ? uploadAuthorization.token
+          : undefined,
+        (percent) => setUploadProgress(percent)
+      );
+
+      if (uploadResult.storageKey && !modelFile.storageKey) {
+        setModelFile((prev) =>
+          prev
+            ? {
+                ...prev,
+                storageKey: uploadResult.storageKey,
+                sha256Hash: uploadResult.sha256Hash,
+              }
+            : prev
+        );
+      }
+      if (uploadResult.uploadAuthorization) {
+        setUploadAuthorization({
+          token: uploadResult.uploadAuthorization,
+          email: customer.email,
+          fileId: modelFile.id,
+        });
+      }
+
       const response = await fetch("/api/custom-print-requests", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-idempotency-key": idempotencyKey,
+          ...(uploadResult.uploadAuthorization
+            ? { "x-upload-authorization": uploadResult.uploadAuthorization }
+            : {}),
+        },
         body: JSON.stringify({
           modelFile: {
             id: modelFile.id,
@@ -181,6 +234,12 @@ export function CustomPrintWizard() {
             formattedSize: modelFile.formattedSize,
             extension: modelFile.extension,
             mimeType: modelFile.mimeType,
+            ...(uploadResult.storageKey
+              ? { storageKey: uploadResult.storageKey }
+              : {}),
+            ...(uploadResult.sha256Hash
+              ? { sha256Hash: uploadResult.sha256Hash }
+              : {}),
             uploadedAt: modelFile.uploadedAt,
           },
           referenceImages: referenceImages.map((img) => ({
@@ -213,11 +272,13 @@ export function CustomPrintWizard() {
       );
     } finally {
       setIsSubmitting(false);
+      setUploadProgress(null);
     }
   };
 
   const handleReset = () => {
     setModelFile(null);
+    setUploadAuthorization(null);
     setReferenceImages([]);
     setRequirements(DEFAULT_REQUIREMENTS);
     setCustomer(DEFAULT_CUSTOMER);
@@ -226,6 +287,11 @@ export function CustomPrintWizard() {
     setStepWarning(null);
     setSubmissionError(null);
     clearDraftFromStorage();
+    setIdempotencyKey(
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `cpr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    );
     setCurrentStep(1);
     window.scrollTo({ top: 180, behavior: "smooth" });
   };
@@ -237,7 +303,6 @@ export function CustomPrintWizard() {
         <nav aria-label="Custom printing steps progress" className="w-full">
           <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             {STEPS.map((s) => {
-              const Icon = s.icon;
               const isActive = currentStep === s.id;
               const isPassed = currentStep > s.id;
 
@@ -323,18 +388,38 @@ export function CustomPrintWizard() {
         )}
 
         {currentStep === 4 && modelFile && (
-          <RequestSummary
-            modelFile={modelFile}
-            referenceImages={referenceImages}
-            requirements={requirements}
-            customer={customer}
-            onEditStep={handleJumpToStep}
-            onSubmit={handleSubmitRequest}
-            onSaveDraft={handleSaveDraft}
-            isSubmitting={isSubmitting}
-            submissionError={submissionError}
-            draftSavedToast={draftSavedToast}
-          />
+          <div className="flex flex-col gap-4">
+            {uploadProgress !== null && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/70 text-xs text-blue-900 flex flex-col gap-1.5"
+              >
+                <div className="flex items-center justify-between font-semibold">
+                  <span>Uploading 3D model to secure cloud storage...</span>
+                  <span className="font-mono">{uploadProgress}%</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-blue-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-200"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            <RequestSummary
+              modelFile={modelFile}
+              referenceImages={referenceImages}
+              requirements={requirements}
+              customer={customer}
+              onEditStep={handleJumpToStep}
+              onSubmit={handleSubmitRequest}
+              onSaveDraft={handleSaveDraft}
+              isSubmitting={isSubmitting}
+              submissionError={submissionError}
+              draftSavedToast={draftSavedToast}
+            />
+          </div>
         )}
 
         {currentStep === 5 && submittedRequest && (

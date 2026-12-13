@@ -1,7 +1,7 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
-import { productService } from "@/services/product-service";
+import { getServerProductRepository } from "@/lib/repositories";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchaseCard } from "@/components/product/product-purchase-card";
@@ -17,8 +17,11 @@ interface ProductPageProps {
   }>;
 }
 
+export const revalidate = 60;
+
 export async function generateStaticParams() {
-  const products = await productService.getAllProducts();
+  const productRepo = getServerProductRepository();
+  const products = await productRepo.getAllProducts();
   return products.map((product) => ({
     slug: product.slug,
   }));
@@ -26,7 +29,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await productService.getProductBySlug(slug);
+  const productRepo = getServerProductRepository();
+  const product = await productRepo.getProductBySlug(slug);
 
   if (!product) {
     return {
@@ -54,13 +58,15 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = await productService.getProductBySlug(slug);
+  const productRepo = getServerProductRepository();
+  const product = await productRepo.getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const related = await productService.getRelatedProducts(product, 3);
+  const related = await productRepo.getRelatedProducts(product, 3);
+  const isQuoteBased = Boolean(product.isQuoteBased) || product.price === null;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -73,12 +79,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       "@type": "Offer",
       url: `https://3dprintingwallah.com/shop/${product.slug}`,
       priceCurrency: "INR",
-      price: product.price || 0,
+      ...(!isQuoteBased && product.price !== null ? { price: product.price } : {}),
       availability:
         product.availability === "in_stock"
           ? "https://schema.org/InStock"
           : product.availability === "low_stock"
           ? "https://schema.org/LimitedAvailability"
+          : product.availability === "made_to_order"
+          ? "https://schema.org/PreOrder"
           : "https://schema.org/OutOfStock",
     },
   };

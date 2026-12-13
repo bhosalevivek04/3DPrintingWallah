@@ -17,6 +17,7 @@ import { ProductPagination } from "@/components/shop/product-pagination";
 
 interface ShopCatalogClientProps {
   initialProducts: Product[];
+  initialCategories?: ProductCategory[];
   serverCategory?: string;
   serverSort?: string;
   serverQuery?: string;
@@ -27,6 +28,7 @@ const ITEMS_PER_PAGE = 6;
 
 export function ShopCatalogClient({
   initialProducts,
+  initialCategories,
   serverCategory,
   serverSort,
   serverQuery,
@@ -89,11 +91,12 @@ export function ShopCatalogClient({
     }
   }, [initialCategory]);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      "All Products": initialProducts.length,
-    };
-    [
+  const navCategories = useMemo<ProductCategory[]>(() => {
+    if (initialCategories && initialCategories.length > 0) {
+      return initialCategories;
+    }
+    return [
+      "All Products",
       "Collectibles",
       "Anime Figures",
       "Miniatures",
@@ -102,11 +105,20 @@ export function ShopCatalogClient({
       "Planters",
       "Gaming",
       "Custom Creations",
-    ].forEach((cat) => {
-      counts[cat] = initialProducts.filter((p) => p.category === cat).length;
+    ];
+  }, [initialCategories]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      "All Products": initialProducts.length,
+    };
+    navCategories.forEach((cat) => {
+      if (cat !== "All Products") {
+        counts[cat] = initialProducts.filter((p) => p.category === cat).length;
+      }
     });
     return counts as Record<ProductCategory, number>;
-  }, [initialProducts]);
+  }, [initialProducts, navCategories]);
 
   // Filter Handler
   const handleFilterChange = <K extends keyof ShopFilterState>(
@@ -240,6 +252,7 @@ export function ShopCatalogClient({
         activeCategory={activeCategory}
         categoryCounts={categoryCounts}
         onSelectCategory={handleSelectCategory}
+        categories={navCategories}
       />
 
       {/* 3. Main Workspace: Filter Sidebar + Products Area */}

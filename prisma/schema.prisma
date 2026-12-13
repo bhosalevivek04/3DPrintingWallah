@@ -19,22 +19,44 @@ enum AdminRole {
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  role         AdminRole @default(WORKSHOP_LEAD)
-  avatarUrl    String?
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  passwordHash        String
+  name                String
+  role                AdminRole @default(WORKSHOP_LEAD)
+  avatarUrl           String?
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  passwordUpdatedAt   DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
+  sessions         AdminSession[]
   internalNotes    OrderInternalNote[]
   stockAdjustments StockAdjustmentLog[]
   auditLogs        AuditLog[]
 
   @@index([role, isActive])
   @@map("admin_users")
+}
+
+model AdminSession {
+  id         String    @id @default(cuid())
+  adminId    String
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+
+  @@index([adminId, expiresAt])
+  @@index([expiresAt])
+  @@map("admin_sessions")
 }
 
 // ============================================================
@@ -114,9 +136,10 @@ model Product {
   tagline            String
   description        String
   shortDescription   String
-  price              Decimal             @db.Decimal(10, 2)
+  price              Decimal?            @db.Decimal(10, 2)
   originalPrice      Decimal?            @db.Decimal(10, 2)
   priceDisplay       String
+  isQuoteBased       Boolean             @default(false)
   availability       ProductAvailability @default(IN_STOCK)
   available          Boolean             @default(true)
   stockQuantity      Int                 @default(10)
@@ -208,22 +231,33 @@ enum PaymentStatus {
 }
 
 model OrderRequest {
-  id                   String             @id @default(cuid())
-  orderId              String             @unique // NWL-ORD-YYYYMMDD-XXXX
-  status               OrderRequestStatus @default(REQUEST_SUBMITTED)
-  paymentStatus        PaymentStatus      @default(UNPAID)
-  customerId           String
-  customer             Customer           @relation(fields: [customerId], references: [id])
-  totalQuantity        Int
-  estimatedSubtotal    Decimal            @db.Decimal(10, 2)
-  shippingFee          Decimal            @default(0.00) @db.Decimal(10, 2)
-  grandTotal           Decimal            @db.Decimal(10, 2)
-  paymentPolicyNote    String
-  estimatedReviewHours Int                @default(24)
-  quotationId          String?            @unique
-  quotation            Quotation?         @relation(fields: [quotationId], references: [id])
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  id                     String             @id @default(cuid())
+  orderId                String             @unique // NWL-ORD-<48 hex chars>; legacy dated refs remain valid
+  idempotencyKey         String?            @unique
+  status                 OrderRequestStatus @default(REQUEST_SUBMITTED)
+  paymentStatus          PaymentStatus      @default(UNPAID)
+  customerId             String
+  customer               Customer           @relation(fields: [customerId], references: [id])
+  recipientName          String?
+  recipientEmail         String?
+  recipientPhone         String?
+  company                String?
+  deliveryAddress        String?
+  city                   String?
+  state                  String?
+  pinCode                String?
+  preferredContactMethod String?            @default("whatsapp")
+  customerInstructions   String?
+  totalQuantity          Int
+  estimatedSubtotal      Decimal            @db.Decimal(10, 2)
+  shippingFee            Decimal            @default(0.00) @db.Decimal(10, 2)
+  grandTotal             Decimal            @db.Decimal(10, 2)
+  paymentPolicyNote      String
+  estimatedReviewHours   Int                @default(24)
+  quotationId            String?            @unique
+  quotation              Quotation?         @relation(fields: [quotationId], references: [id])
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
   items         OrderRequestItem[]
   statusHistory OrderStatusHistory[]
@@ -243,6 +277,7 @@ model OrderRequestItem {
   orderRequest       OrderRequest @relation(fields: [orderRequestId], references: [id], onDelete: Cascade)
   productId          String
   product            Product      @relation(fields: [productId], references: [id])
+  sku                String?
   name               String
   category           String
   image              String
@@ -299,9 +334,16 @@ enum CustomPrintStatus {
   REJECTED
 }
 
+enum ModelStorageStatus {
+  LOCAL_CACHE_ONLY
+  UPLOADED_TO_R2
+  ARCHIVED
+}
+
 model CustomPrintRequest {
   id                      String                  @id @default(cuid())
-  referenceId             String                  @unique // NWL-REQ-YYYYMMDD-XXXX
+  referenceId             String                  @unique // NWL-REQ-<48 hex chars>; legacy dated refs remain valid
+  idempotencyKey          String?                 @unique
   status                  CustomPrintStatus       @default(SUBMITTED)
   customerId              String
   customer                Customer                @relation(fields: [customerId], references: [id])
@@ -325,7 +367,8 @@ model ModelFile {
   fileName             String
   extension            String // .stl, .obj, .3mf, .glb, .gltf, .step
   sizeBytes            BigInt
-  r2Key                String             @unique // models/YYYYMMDD/...
+  r2Key                String?            @unique // models/YYYYMMDD/... (null when LOCAL_CACHE_ONLY)
+  storageStatus        ModelStorageStatus @default(LOCAL_CACHE_ONLY)
   contentType          String
   sha256Hash           String?
   estimatedDimensions  String?
@@ -340,11 +383,14 @@ model CustomPrintRequirement {
   id                   String             @id @default(cuid())
   customPrintRequestId String             @unique
   customPrintRequest   CustomPrintRequest @relation(fields: [customPrintRequestId], references: [id], onDelete: Cascade)
+  technology           String             @default("recommend")
   quantity             Int                @default(1)
   material             String // PLA, PETG, ABS, Resin, TPU
   color                String?
   finish               String?
   infillDensity        String? // e.g. "20% Gyroid"
+  dimensions           Json?
+  referenceImages      Json?
   specialInstructions  String?
 
   @@map("custom_print_requirements")
@@ -417,13 +463,15 @@ model Payment {
   orderRequestId String
   orderRequest   OrderRequest  @relation(fields: [orderRequestId], references: [id])
   amount         Decimal       @db.Decimal(10, 2)
-  method         String // UPI, Bank Transfer, Manual Cash, Razorpay
+  method         String // UPI, bank transfer, manual cash, cash, or NEFT/IMPS
   transactionRef String?
+  idempotencyKey String?
   status         PaymentStatus @default(AWAITING_PAYMENT)
   paidAt         DateTime?
   createdAt      DateTime      @default(now())
 
   @@index([orderRequestId])
+  @@unique([orderRequestId, idempotencyKey])
   @@map("payments")
 }
 
@@ -496,6 +544,7 @@ enum ContactEnquiryStatus {
 
 model ContactEnquiry {
   id                String               @id @default(cuid())
+  idempotencyKey    String?              @unique
   customerName      String
   email             String
   phone             String?

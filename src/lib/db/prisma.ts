@@ -1,11 +1,10 @@
-import { Pool } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@prisma/client";
 
 /**
  * Global singleton for Prisma Client with Neon Serverless WebSocket adapter.
  * Optimized for both Cloudflare Workers edge runtime and Node.js.
- * Returns null when DATABASE_URL is unconfigured to safely enable offline mock mode.
+ * Returns null when DATABASE_URL is unconfigured; repository providers then fail closed.
  */
 
 const globalForPrisma = globalThis as unknown as {
@@ -15,8 +14,7 @@ const globalForPrisma = globalThis as unknown as {
 function createPrismaClient(customUrl?: string): PrismaClient | null {
   const connectionString = customUrl || process.env.DATABASE_URL;
 
-  // When connection string is not set (e.g. offline local development / prototype mode),
-  // return null to prevent PrismaClientInitializationError
+  // Repository providers translate a missing client into a sanitized configuration error.
   if (!connectionString) {
     return null;
   }
@@ -26,11 +24,11 @@ function createPrismaClient(customUrl?: string): PrismaClient | null {
     const adapter = new PrismaNeon({ connectionString });
 
     return new PrismaClient({
-      adapter: adapter as any,
+      adapter: adapter as never,
       log: process.env.NODE_ENV === "development" ? ["error"] : ["error"],
     });
-  } catch (err) {
-    console.warn("Failed to initialize PrismaClient with Neon adapter:", err);
+  } catch {
+    // Do not log adapter errors: they may include connection configuration details.
     return null;
   }
 }
@@ -38,7 +36,7 @@ function createPrismaClient(customUrl?: string): PrismaClient | null {
 export function createPrismaClientWithUrl(connectionString: string): PrismaClient {
   const adapter = new PrismaNeon({ connectionString });
   return new PrismaClient({
-    adapter: adapter as any,
+    adapter: adapter as never,
     log: ["error"],
   });
 }
@@ -57,7 +55,8 @@ export const prisma = new Proxy({} as PrismaClient, {
     if (!client) {
       throw new Error("DATABASE_URL is not configured. Prisma Client cannot execute queries.");
     }
-    return (client as any)[prop];
+    const value: unknown = Reflect.get(client, prop, client);
+    return typeof value === "function" ? value.bind(client) : value;
   },
 });
 
@@ -70,7 +69,7 @@ export async function checkDatabaseConnection(): Promise<{
   if (!process.env.DATABASE_URL || !client) {
     return {
       isConnected: false,
-      message: "DATABASE_URL is not configured. Application is running in Mock Prototype mode.",
+      message: "Database configuration is missing or invalid.",
     };
   }
 
@@ -84,12 +83,12 @@ export async function checkDatabaseConnection(): Promise<{
       latencyMs,
       message: `Successfully connected to Neon PostgreSQL (${latencyMs}ms latency).`,
     };
-  } catch (error) {
+  } catch {
     const latencyMs = Math.round(performance.now() - start);
     return {
       isConnected: false,
       latencyMs,
-      message: `Failed to connect to Neon PostgreSQL: ${error instanceof Error ? error.message : "Unknown error"}`,
+      message: "Database connectivity check failed.",
     };
   }
 }

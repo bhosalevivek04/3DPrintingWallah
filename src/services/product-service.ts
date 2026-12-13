@@ -1,4 +1,5 @@
 import { Product, ProductCategory, ProductAvailability } from "@/types/product";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 import { products as baseProducts, SHOP_CATEGORIES } from "@/data/products";
 
 export interface ProductFilterParams {
@@ -342,4 +343,4 @@ class MockProductService implements IProductService {
   }
 }
 
-export const productService = new MockProductService();
+export const productService = guardMockService(new MockProductService());

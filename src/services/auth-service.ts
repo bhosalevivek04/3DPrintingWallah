@@ -1,9 +1,7 @@
-/**
- * Admin Authentication Boundary & Role-Based Authorization
- * Architecture-ready integration layer for NextAuth.js / Auth.js / Supabase Auth.
- */
+import type { AdminPermission, AdminRole } from "@/lib/auth/permissions";
+import { hasPermission } from "@/lib/auth/permissions";
 
-export type AdminRole = "owner" | "admin" | "operator" | "viewer";
+export type { AdminRole, AdminPermission };
 
 export interface AdminUser {
   id: string;
@@ -15,70 +13,57 @@ export interface AdminUser {
 
 export interface AdminSession {
   user: AdminUser;
+  permissions: readonly AdminPermission[];
   expiresAt: number;
-  isDevelopmentPrototype: boolean;
 }
 
-const SESSION_STORAGE_KEY = "newtronlabs_admin_dev_session";
-
-export interface IAuthService {
-  getCurrentSession(): Promise<AdminSession | null>;
-  loginDevelopment(email: string, role?: AdminRole): Promise<AdminSession>;
-  logout(): Promise<void>;
-  hasPermission(role: AdminRole, requiredRole: AdminRole): boolean;
-}
-
-class AuthService implements IAuthService {
+/**
+ * Client-side session helper backed strictly by HTTP-only server endpoints.
+ * Never reads or stores authentication authority in sessionStorage or localStorage.
+ */
+class AuthService {
   async getCurrentSession(): Promise<AdminSession | null> {
     if (typeof window === "undefined") return null;
 
     try {
-      const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
-      if (!stored) return null;
-      const session = JSON.parse(stored) as AdminSession;
-      if (session.expiresAt < Date.now()) {
-        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      const response = await fetch("/api/admin/auth/session", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      if (!response.ok) return null;
+      const data = (await response.json()) as {
+        authenticated?: boolean;
+        user?: AdminUser;
+        permissions?: readonly AdminPermission[];
+        expiresAt?: number;
+      };
+
+      if (!data.authenticated || !data.user || typeof data.expiresAt !== "number") {
         return null;
       }
-      return session;
+
+      return {
+        user: data.user,
+        permissions: data.permissions ?? [],
+        expiresAt: data.expiresAt,
+      };
     } catch {
       return null;
     }
   }
 
-  async loginDevelopment(email: string, role: AdminRole = "admin"): Promise<AdminSession> {
-    const session: AdminSession = {
-      user: {
-        id: `usr-${Date.now().toString(36)}`,
-        email: email.trim().toLowerCase(),
-        name: email.split("@")[0] || "Workshop Admin",
-        role,
-      },
-      expiresAt: Date.now() + 8 * 60 * 60 * 1000, // 8 hours
-      isDevelopmentPrototype: true,
-    };
-
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-    }
-
-    return session;
-  }
-
   async logout(): Promise<void> {
-    if (typeof window !== "undefined") {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    }
+    if (typeof window === "undefined") return;
+    await fetch("/api/admin/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    });
   }
 
-  hasPermission(currentRole: AdminRole, requiredRole: AdminRole): boolean {
-    const hierarchy: Record<AdminRole, number> = {
-      owner: 4,
-      admin: 3,
-      operator: 2,
-      viewer: 1,
-    };
-    return (hierarchy[currentRole] || 0) >= (hierarchy[requiredRole] || 0);
+  hasPermission(role: AdminRole, permission: AdminPermission): boolean {
+    return hasPermission(role, permission);
   }
 }
 

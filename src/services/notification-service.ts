@@ -1,4 +1,5 @@
 import { AdminNotification } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface INotificationService {
   getAllNotifications(): Promise<AdminNotification[]>;
@@ -113,4 +114,4 @@ class NotificationService implements INotificationService {
   }
 }
 
-export const notificationService = new NotificationService();
+export const notificationService = guardMockService(new NotificationService());

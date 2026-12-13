@@ -76,6 +76,7 @@ export interface UploadedModelMetadata {
   extension: Supported3DExtension | string;
   mimeType: string;
   storageKey?: string;
+  sha256Hash?: string;
   uploadedAt: number;
   blob?: Blob; // Available client-side in browser session
 }

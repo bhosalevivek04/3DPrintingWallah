@@ -1,4 +1,5 @@
 import { AdminProductReview, ReviewStatus } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface IReviewService {
   getAllReviews(): Promise<AdminProductReview[]>;
@@ -137,4 +138,4 @@ class ReviewService implements IReviewService {
   }
 }
 
-export const reviewService = new ReviewService();
+export const reviewService = guardMockService(new ReviewService());

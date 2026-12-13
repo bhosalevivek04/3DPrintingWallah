@@ -1,9 +1,20 @@
 import { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
-import { productService } from "@/services/product-service";
+import {
+  getServerCategoryRepository,
+  getServerProductRepository,
+} from "@/lib/repositories";
+
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await productService.getAllProducts();
+  const productRepo = getServerProductRepository();
+  const categoryRepo = getServerCategoryRepository();
+
+  const [products, categories] = await Promise.all([
+    productRepo.getAllProducts(),
+    categoryRepo.getAllCategories(),
+  ]);
   const currentDate = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -51,6 +62,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const categoryRoutes: MetadataRoute.Sitemap = categories
+    .filter((cat) => cat.isActive)
+    .map((cat) => ({
+      url: `${siteConfig.url}/shop?category=${encodeURIComponent(cat.name)}`,
+      lastModified: currentDate,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
+
   const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${siteConfig.url}/shop/${product.slug}`,
     lastModified: currentDate,
@@ -58,5 +78,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticRoutes, ...productRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes];
 }

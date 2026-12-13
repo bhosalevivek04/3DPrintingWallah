@@ -1,16 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ShieldAlert, ArrowLeft, KeyRound, Loader2 } from "lucide-react";
-import { authService, AdminRole } from "@/services/auth-service";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ShieldCheck, ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 
-export default function AdminLoginPage() {
+function sanitizeNextPath(rawNext: string | null): string {
+  if (!rawNext) return "/admin";
+  if (rawNext.startsWith("/admin") && !rawNext.startsWith("//") && !rawNext.startsWith("/admin/login")) {
+    return rawNext;
+  }
+  return "/admin";
+}
+
+function AdminLoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = sanitizeNextPath(searchParams.get("next"));
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [selectedRole, setSelectedRole] = useState<AdminRole>("admin");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -19,28 +28,53 @@ export default function AdminLoginPage() {
     setErrorMessage(null);
 
     if (!email.trim() || !email.includes("@")) {
-      setErrorMessage("Please enter a valid technician / administrator email address.");
+      setErrorMessage("Please enter a valid administrator email address.");
       return;
     }
 
-    if (!password.trim() || password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters long.");
+    if (!password) {
+      setErrorMessage("Please enter your password.");
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      await authService.loginDevelopment(email, selectedRole);
-      router.push("/admin");
+      const response = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
+
+      const data = (await response.json()) as {
+        success?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok || !data.success) {
+        setErrorMessage(
+          data.error || "Invalid email or password."
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      router.replace(nextPath);
+      router.refresh();
     } catch {
-      setErrorMessage("Authentication failed. Please verify your credentials and try again.");
+      setErrorMessage("Unable to reach the authentication server. Please try again.");
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-stone-100/70 flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl bg-white border border-[var(--border)] shadow-lg p-8 flex flex-col gap-6">
         {/* Brand */}
         <div className="flex flex-col items-center text-center gap-2">
@@ -51,20 +85,23 @@ export default function AdminLoginPage() {
             NewtronLabs Operations Sign-In
           </h1>
           <span className="text-xs text-[var(--muted-foreground)]">
-            Workshop Management & Logistics Portal
+            Workshop Management &amp; Logistics Portal
           </span>
         </div>
 
-        {/* Development Environment Disclaimer */}
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed flex items-start gap-2.5">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
+        {/* Security Status Notice */}
+        <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 leading-relaxed flex items-start gap-2.5">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--primary)] mt-0.5" />
           <div>
-            <strong>Development Environment:</strong> Authentication provider boundary active. Enter your authorized workshop credentials and select an RBAC role to initialize an authenticated development session.
+            Sign in with your provisioned administrator account. Roles and permissions are verified strictly on the server.
           </div>
         </div>
 
         {errorMessage && (
-          <div className="p-3 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-xs text-[var(--color-danger)]">
+          <div
+            role="alert"
+            className="p-3 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-xs text-[var(--color-danger)] font-medium"
+          >
             {errorMessage}
           </div>
         )}
@@ -72,43 +109,41 @@ export default function AdminLoginPage() {
         {/* Form */}
         <form onSubmit={handleSignIn} className="flex flex-col gap-4 text-xs">
           <div>
-            <label className="block font-bold text-stone-700 mb-1">
-              Administrator / Staff Email
+            <label
+              htmlFor="admin-email"
+              className="block font-bold text-stone-700 mb-1"
+            >
+              Administrator Email
             </label>
             <input
+              id="admin-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. staff@newtronlabs.in"
+              placeholder="admin@example.test"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-stone-50 font-medium text-xs focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[var(--primary)]"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-stone-700 mb-1">Passcode / Key</label>
+            <label
+              htmlFor="admin-password"
+              className="block font-bold text-stone-700 mb-1"
+            >
+              Password
+            </label>
             <input
+              id="admin-password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your authorization passcode"
+              placeholder="Enter your administrator password"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-stone-50 font-medium text-xs focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[var(--primary)]"
             />
-          </div>
-
-          <div>
-            <label className="block font-bold text-stone-700 mb-1">Role Delegation (RBAC)</label>
-            <select
-              value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value as AdminRole)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-stone-50 font-medium text-xs focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[var(--primary)] cursor-pointer"
-            >
-              <option value="owner">Workshop Owner (Full System & Pricing Controls)</option>
-              <option value="admin">Administrator (Orders, Catalog, Tracking)</option>
-              <option value="operator">Production Operator (Printer Bed Queue & Slicing)</option>
-              <option value="viewer">Viewer (Read-Only Analytics)</option>
-            </select>
           </div>
 
           <button
@@ -119,7 +154,7 @@ export default function AdminLoginPage() {
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Verifying Session...</span>
+                <span>Verifying Credentials...</span>
               </>
             ) : (
               <>
@@ -131,13 +166,30 @@ export default function AdminLoginPage() {
         </form>
 
         <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-          <Link href="/" className="hover:text-[var(--foreground)] transition-colors flex items-center gap-1">
+          <Link
+            href="/"
+            className="hover:text-[var(--foreground)] transition-colors flex items-center gap-1"
+          >
             <ArrowLeft className="h-3 w-3" />
             <span>Return to Storefront</span>
           </Link>
-          <span className="font-mono text-[10px]">RBAC v1.0</span>
+          <span className="font-mono text-[10px]">RBAC Protected</span>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-stone-100/70 flex items-center justify-center p-4 text-xs text-stone-500">
+          Loading sign-in portal...
+        </div>
+      }
+    >
+      <AdminLoginForm />
+    </Suspense>
   );
 }
