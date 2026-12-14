@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Printer, RefreshCw } from "lucide-react";
 import { PrinterEditor } from "./printer-editor";
 import { PRINTER_STATUS_LABELS, type PrinterInput, type PrinterStatus, type WorkshopPrinter } from "@/types/workshop-printer";
@@ -27,6 +27,14 @@ export function PrinterManager({ canWrite }: { canWrite: boolean }) {
   const [printers, setPrinters] = useState<WorkshopPrinter[]>([]);
   const [filter, setFilter] = useState<PrinterStatus | "ALL">("ALL");
   const [editor, setEditor] = useState<WorkshopPrinter | "new" | null>(null);
+  const editorTrigger = useRef<HTMLButtonElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (editor || !editorTrigger.current) return;
+    const trigger = editorTrigger.current;
+    editorTrigger.current = null;
+    (trigger.isConnected ? trigger : addButton.current)?.focus();
+  }, [editor]);
   const [load, setLoad] = useState({ loading: true, error: "", attempt: 0 });
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -57,6 +65,12 @@ export function PrinterManager({ canWrite }: { canWrite: boolean }) {
   const displayed = filter === "ALL" ? printers : printers.filter((printer) => printer.status === filter);
   const format = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+  function openEditor(value: WorkshopPrinter | "new", trigger: HTMLButtonElement) {
+    editorTrigger.current = trigger;
+    setEditor(value);
+    setNotice("");
+  }
+
   async function save(data: PrinterInput, existing?: WorkshopPrinter) {
     const { printer } = await printerRequest<{ printer: WorkshopPrinter }>(existing ? `/${encodeURIComponent(existing.id)}` : "", {
       method: existing ? "PATCH" : "POST",
@@ -78,9 +92,9 @@ export function PrinterManager({ canWrite }: { canWrite: boolean }) {
           <p className="mt-1 max-w-2xl text-sm text-stone-600">Track what’s printing, when each printer may be free, and which machines need maintenance.</p>
           <p className="mt-1 text-xs text-stone-600">Statuses are updated by staff, not by the machines. An ETA never marks a printer available automatically.</p>
         </div>
-        {canWrite && !editor && (
-          <button type="button" onClick={() => { setEditor("new"); setNotice(""); }}
-            disabled={loading || Boolean(load.error)} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+        {canWrite && (
+          <button ref={addButton} type="button" onClick={(event) => openEditor("new", event.currentTarget)}
+            disabled={loading || Boolean(load.error) || Boolean(editor)} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
             Add printer
           </button>
         )}
@@ -137,7 +151,7 @@ export function PrinterManager({ canWrite }: { canWrite: boolean }) {
                     </dl>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
                       <p className="text-xs text-stone-600">Updated <time dateTime={printer.updatedAt}>{format.format(new Date(printer.updatedAt))}</time></p>
-                      {canWrite && <button type="button" disabled={Boolean(editor)} onClick={() => { setEditor(printer); setNotice(""); }}
+                      {canWrite && <button type="button" disabled={Boolean(editor)} onClick={(event) => openEditor(printer, event.currentTarget)}
                         aria-label={`Edit ${printer.name}`} className={control}>Edit</button>}
                     </div>
                   </li>

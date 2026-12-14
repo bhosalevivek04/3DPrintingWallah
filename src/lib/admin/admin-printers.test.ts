@@ -147,3 +147,48 @@ test("API surfaces a storage outage without treating it as an empty fleet", asyn
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { error: "Printer storage is unavailable." });
 });
+
+test("printer writes bound actual body bytes before parsing or accessing the repository", async () => {
+  const lead = await harness("WORKSHOP_LEAD");
+  const encoder = new TextEncoder();
+  const boundary = 16 * 1024;
+  const payload = JSON.stringify(available);
+  const maximum = encoder.encode(payload.padEnd(boundary, " "));
+  const streamRequest = (method: string, chunks: Uint8Array[], contentLength?: string) => {
+    const headers = new Headers({
+      origin,
+      "content-type": "application/json",
+      cookie: `${ADMIN_SESSION_COOKIE_NAME}=${lead.token}`,
+    });
+    if (contentLength !== undefined) headers.set("content-length", contentLength);
+    return new NextRequest(`${origin}/api/admin/printers`, {
+      method,
+      headers,
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(chunk);
+          controller.close();
+        },
+      }),
+    });
+  };
+
+  for (const req of [
+    streamRequest("POST", [maximum], String(boundary + 1)),
+    streamRequest("POST", [maximum.subarray(0, 8192), maximum.subarray(8192), encoder.encode(" ")]),
+    streamRequest("PATCH", [maximum, encoder.encode(" ")], "20"),
+  ]) {
+    const response = await saveAdminPrinter(req, req.method === "PATCH" ? "fixture1" : undefined, lead.deps);
+    assert.equal(response.status, 413);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+  assert.equal(lead.getAccessCount(), 0);
+
+  const malformed = await saveAdminPrinter(streamRequest("POST", [encoder.encode("{")]), undefined, lead.deps);
+  assert.equal(malformed.status, 400);
+  assert.equal(lead.getAccessCount(), 0);
+
+  const accepted = await saveAdminPrinter(streamRequest("POST", [maximum]), undefined, lead.deps);
+  assert.equal(accepted.status, 201);
+  assert.equal(lead.getAccessCount(), 1);
+});

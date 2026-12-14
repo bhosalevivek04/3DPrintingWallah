@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parsePrinterInput, PRINTER_FIELD_LIMITS } from "@/lib/validations/workshop-printer-schema";
 import { PRINTER_STATUS_LABELS, type PrinterInput, type PrinterStatus, type WorkshopPrinter } from "@/types/workshop-printer";
 
@@ -22,19 +22,28 @@ export function PrinterEditor({
   onSave: (data: PrinterInput, printer?: WorkshopPrinter) => Promise<void>;
 }) {
   const [status, setStatus] = useState<PrinterStatus>(printer?.status ?? "AVAILABLE");
+  const [jobDraft, setJobDraft] = useState(printer?.currentJob ?? "");
+  const [etaDrafts, setEtaDrafts] = useState(() => ({
+    PRINTING: printer?.status === "PRINTING" ? toDateTimeLocal(printer.availableAt) : "",
+    MAINTENANCE: printer?.status === "MAINTENANCE" ? toDateTimeLocal(printer.availableAt) : "",
+  }));
+  const firstInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    firstInput.current?.focus();
+  }, []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const hasEta = status === "PRINTING" || status === "MAINTENANCE";
+  const etaStatus = status === "PRINTING" || status === "MAINTENANCE" ? status : null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     setError("");
     const form = new FormData(event.currentTarget);
-    const local = form.get("eta");
+    const local = etaStatus === null ? "" : etaDrafts[etaStatus];
     try {
       let eta: string | null = null;
-      if (hasEta && typeof local === "string" && local) {
+      if (local) {
         const date = new Date(local);
         if (Number.isNaN(date.getTime()) || toDateTimeLocal(date.toISOString()) !== local) {
           throw new Error("Choose a valid time in your local time zone.");
@@ -46,7 +55,7 @@ export function PrinterEditor({
         name: form.get("name"),
         model: form.get("model"),
         status,
-        currentJob: status === "PRINTING" ? form.get("job") : null,
+        currentJob: status === "PRINTING" ? jobDraft : null,
         availableAt: eta,
         notes: form.get("notes"),
       });
@@ -64,7 +73,7 @@ export function PrinterEditor({
       <form onSubmit={submit}>
         <fieldset disabled={saving} className="grid gap-4 text-sm sm:grid-cols-2">
           <label>Printer name
-            <input name="name" className={inputClass} maxLength={PRINTER_FIELD_LIMITS.name} defaultValue={printer?.name} required />
+            <input ref={firstInput} name="name" className={inputClass} maxLength={PRINTER_FIELD_LIMITS.name} defaultValue={printer?.name} required />
           </label>
           <label>Make / model
             <input name="model" className={inputClass} maxLength={PRINTER_FIELD_LIMITS.model} defaultValue={printer?.model} required />
@@ -77,13 +86,16 @@ export function PrinterEditor({
           {status === "PRINTING" && (
             <label>Current job
               <input name="job" className={inputClass} maxLength={PRINTER_FIELD_LIMITS.currentJob} required
-                defaultValue={printer?.currentJob ?? ""} placeholder="Job name or internal reference" />
+                value={jobDraft} onChange={(event) => setJobDraft(event.target.value)} placeholder="Job name or internal reference" />
             </label>
           )}
-          {hasEta && (
+          {etaStatus && (
             <label>Estimated available at ({status === "PRINTING" ? "required" : "optional"})
-              <input key={status} name="eta" type="datetime-local" step={60} className={inputClass} required={status === "PRINTING"}
-                defaultValue={toDateTimeLocal(printer?.status === status ? printer.availableAt : null)} aria-describedby="printer-eta-zone" />
+              <input name="eta" type="datetime-local" step={60} className={inputClass} required={status === "PRINTING"}
+                value={etaDrafts[etaStatus]} onChange={(event) => {
+                  const value = event.target.value;
+                  setEtaDrafts((previous) => ({ ...previous, [etaStatus]: value }));
+                }} aria-describedby="printer-eta-zone" />
               <span id="printer-eta-zone" className="mt-1 block text-xs text-stone-600">Your browser’s local time zone.</span>
             </label>
           )}
