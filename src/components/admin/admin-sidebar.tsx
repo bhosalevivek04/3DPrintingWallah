@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import {
@@ -22,7 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
-  ShieldAlert,
+  Printer,
 } from "lucide-react";
 import { orderService } from "@/services/order-service";
 import { customPrintService } from "@/services/custom-print-service";
@@ -37,6 +36,7 @@ export interface NavItemConfig {
 }
 
 interface AdminSidebarProps {
+  canViewPrinters: boolean;
   collapsed: boolean;
   onToggleCollapse: () => void;
   mobileOpen: boolean;
@@ -44,6 +44,7 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({
+  canViewPrinters,
   collapsed,
   onToggleCollapse,
   mobileOpen,
@@ -79,6 +80,7 @@ export function AdminSidebar({
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { label: "Orders", href: "/admin/orders", icon: FileBox, badgeCount: counts.pendingOrders },
     { label: "Custom 3D Prints", href: "/admin/custom-prints", icon: Layers, badgeCount: counts.newCustomPrints },
+    ...(canViewPrinters ? [{ label: "3D Printers", href: "/admin/printers", icon: Printer }] : []),
     { label: "Products", href: "/admin/products", icon: Package },
     { label: "Categories", href: "/admin/categories", icon: FolderTree },
     { label: "Inventory", href: "/admin/inventory", icon: SlidersHorizontal, badgeCount: counts.lowStock },

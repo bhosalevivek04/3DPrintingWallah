@@ -19,6 +19,7 @@ const suites = {
   admin: [
     "src/lib/auth/admin-auth.test.ts",
     "src/lib/admin/admin-orders.test.ts",
+    "src/lib/admin/admin-printers.test.ts",
     "src/lib/repositories/repository-foundation.test.ts",
   ],
   storage: ["src/lib/storage/r2-storage.test.ts"],
