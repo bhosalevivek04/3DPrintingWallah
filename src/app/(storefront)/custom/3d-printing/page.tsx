@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { MessageSquare } from "lucide-react";
 import { CustomPrintWizard } from "@/components/custom/custom-print-wizard";
@@ -20,58 +19,16 @@ export default function CustomPrintingPage() {
         {/* Global Breadcrumb */}
         <Breadcrumbs items={[{ label: "Custom 3D Printing" }]} className="mb-6" />
 
-        {/* Main Heading & Intro */}
-        <SectionHeading
-          eyebrow="Custom 3D Printing"
-          title="Bring Your 3D Model to Life"
-          description="Upload your 3D model, choose your printing preferences and let us help turn your design into a physical product."
-          className="mb-8"
-        />
-
-        {/* 3-Step Guided Process Indicator Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-10">
-          <div className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--border)] bg-stone-50/70">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[var(--primary)] font-bold text-xs">
-              1
-            </div>
-            <div>
-              <strong className="block text-xs font-bold text-[var(--foreground)]">
-                Upload 3D Model
-              </strong>
-              <span className="text-[11px] text-[var(--muted-foreground)]">
-                STL, OBJ, 3MF, GLB, GLTF (up to 50 MB)
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--border)] bg-stone-50/70">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[var(--primary)] font-bold text-xs">
-              2
-            </div>
-            <div>
-              <strong className="block text-xs font-bold text-[var(--foreground)]">
-                Configure Requirements
-              </strong>
-              <span className="text-[11px] text-[var(--muted-foreground)]">
-                Technology, material, finish & dimensions
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--border)] bg-stone-50/70">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[var(--primary)] font-bold text-xs">
-              3
-            </div>
-            <div>
-              <strong className="block text-xs font-bold text-[var(--foreground)]">
-                Receive Quotation
-              </strong>
-              <span className="text-[11px] text-[var(--muted-foreground)]">
-                Official review, pricing & timeline in 24h
-              </span>
-            </div>
-          </div>
-        </div>
+        <header className="mb-6 sm:mb-8">
+          <p className="mb-2 text-xs font-bold tracking-[0.16em] text-primary uppercase">Custom printing studio</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">Bring your 3D model to life.</h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            Add your model and tell us what you need. The workshop reviews the requirements before sending a quote.
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            No model yet? <Link href="/contact" className="font-semibold text-primary underline underline-offset-4">Tell us what you want to make</Link>.
+          </p>
+        </header>
 
         {/* Guided Wizard Flow */}
         <section aria-labelledby="custom-wizard-heading" className="mb-14">
@@ -88,9 +45,9 @@ export default function CustomPrintingPage() {
               <MessageSquare className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[var(--foreground)]">
+              <h2 className="text-base font-bold text-[var(--foreground)]">
                 Don&apos;t have a 3D file yet? Describe your idea
-              </h3>
+              </h2>
               <p className="mt-1 text-sm text-[var(--muted-foreground)] leading-relaxed">
                 Tell us what you want to build in plain words — dimensions, purpose, material — and our design team will help CAD model and print it.
               </p>

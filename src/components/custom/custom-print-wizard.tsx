@@ -301,41 +301,41 @@ export function CustomPrintWizard() {
       {/* Guided Progress Stepper (Only shown during steps 1-4) */}
       {currentStep <= 4 && (
         <nav aria-label="Custom printing steps progress" className="w-full">
-          <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {STEPS.map((s) => {
               const isActive = currentStep === s.id;
               const isPassed = currentStep > s.id;
 
               return (
-                <li key={s.id}>
+                <li key={s.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => handleJumpToStep(s.id)}
                     aria-current={isActive ? "step" : undefined}
-                    className={`w-full flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`flex h-full min-h-16 w-full items-center gap-2 rounded-xl border p-2.5 text-left transition-colors sm:p-3 ${
                       isActive
-                        ? "border-[var(--primary)] bg-blue-50/70 text-[var(--primary)] shadow-2xs"
+                        ? "border-primary bg-accent text-primary"
                         : isPassed
-                        ? "border-emerald-200 bg-emerald-50/50 text-emerald-900 hover:bg-emerald-50"
-                        : "border-[var(--border)] bg-white text-[var(--muted-foreground)] opacity-70"
+                        ? "border-success-border bg-success-bg text-success"
+                        : "border-border bg-surface text-muted-foreground hover:border-primary"
                     }`}
                   >
                     <div
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
                         isActive
-                          ? "bg-[var(--primary)] text-white"
+                          ? "bg-primary text-white"
                           : isPassed
-                          ? "bg-emerald-600 text-white"
-                          : "bg-stone-100 text-stone-500"
+                          ? "bg-success text-white"
+                          : "bg-surface-muted text-muted-foreground"
                       }`}
                     >
                       {isPassed ? <CheckCircle2 className="h-4 w-4" /> : s.id}
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-[10px] uppercase font-bold tracking-wider opacity-70 truncate">
+                      <span className="block text-xs font-semibold">
                         Step {s.id}
                       </span>
-                      <span className="block text-xs font-bold truncate">
+                      <span className="block text-xs leading-tight font-bold [overflow-wrap:anywhere] sm:text-sm">
                         {s.label}
                       </span>
                     </div>
@@ -362,7 +362,7 @@ export function CustomPrintWizard() {
       )}
 
       {/* Step Panels */}
-      <div className="rounded-2xl border border-[var(--border)] bg-white p-6 sm:p-8 shadow-xs">
+      <div className="rounded-2xl border border-[var(--border)] bg-surface p-3 sm:p-8 shadow-xs">
         {currentStep === 1 && (
           <StepUpload
             modelFile={modelFile}
@@ -393,13 +393,13 @@ export function CustomPrintWizard() {
               <div
                 role="status"
                 aria-live="polite"
-                className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/70 text-xs text-blue-900 flex flex-col gap-1.5"
+                className="p-3.5 rounded-xl border border-info-border bg-info-bg text-sm text-info flex flex-col gap-1.5"
               >
                 <div className="flex items-center justify-between font-semibold">
                   <span>Uploading 3D model to secure cloud storage...</span>
                   <span className="font-mono">{uploadProgress}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-blue-100 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden">
                   <div
                     className="h-full rounded-full bg-[var(--primary)] transition-all duration-200"
                     style={{ width: `${uploadProgress}%` }}
@@ -448,7 +448,7 @@ export function CustomPrintWizard() {
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] text-xs font-bold transition-all shadow-sm cursor-pointer ml-auto"
+              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-primary text-white hover:bg-[var(--primary-hover)] text-xs font-bold transition-all shadow-sm cursor-pointer ml-auto"
             >
               <span>{currentStep === 3 ? "Review Request" : "Next Step"}</span>
               <ArrowRight className="h-4 w-4" />
