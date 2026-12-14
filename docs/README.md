@@ -9,6 +9,7 @@ Start with the root [README](../README.md) for local setup.
 | Understand the application | [Architecture overview](architecture/overview.md) |
 | Work on a component or feature | [Coding standards](guides/coding-standards.md) |
 | Match the UI conventions | [Design system notes](architecture/design-system.md) |
+| Manage the workshop printer fleet | [Workshop printer guide](guides/workshop-printers.md) |
 | Validate or prepare a staging release | [Staging deployment guide](guides/staging-deployment.md) |
 
 ## Historical reference

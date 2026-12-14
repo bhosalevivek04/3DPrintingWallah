@@ -14,6 +14,8 @@ export type AdminPermission =
   | "catalogue:read"
   | "catalogue:write"
   | "categories:write"
+  | "printers:read"
+  | "printers:write"
   | "inventory:read"
   | "inventory:write"
   | "orders:read"
@@ -35,6 +37,8 @@ export type AdminPermission =
 
 const ALL_PERMISSIONS: readonly AdminPermission[] = [
   "catalogue:read",
+  "printers:read",
+  "printers:write",
   "catalogue:write",
   "categories:write",
   "inventory:read",
@@ -60,6 +64,8 @@ const ALL_PERMISSIONS: readonly AdminPermission[] = [
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   SUPER_ADMIN: ALL_PERMISSIONS,
   WORKSHOP_LEAD: [
+    "printers:read",
+    "printers:write",
     "catalogue:read",
     "catalogue:write",
     "categories:write",
@@ -80,6 +86,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "settings:read",
   ],
   SLICING_TECH: [
+    "printers:read",
     "catalogue:read",
     "inventory:read",
     "inventory:write",

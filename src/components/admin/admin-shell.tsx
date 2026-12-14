@@ -39,6 +39,7 @@ export function AdminShell({ children, adminUser, permissions }: AdminShellProps
       <div className="flex-1 flex w-full">
         {/* Responsive Collapsible Sidebar */}
         <AdminSidebar
+          canViewPrinters={permissions?.includes("printers:read") ?? false}
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed(!collapsed)}
           mobileOpen={mobileOpen}

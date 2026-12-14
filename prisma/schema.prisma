@@ -615,3 +615,29 @@ model AuditLog {
   @@index([entityType, entityId])
   @@map("audit_logs")
 }
+
+// ============================================================
+// Workshop printer fleet (manual operational tracking)
+// ============================================================
+
+enum WorkshopPrinterStatus {
+  AVAILABLE
+  PRINTING
+  MAINTENANCE
+  OFFLINE
+}
+
+model WorkshopPrinter {
+  id           String                @id @default(cuid())
+  name         String                @unique @db.VarChar(80)
+  model        String                @db.VarChar(120)
+  status       WorkshopPrinterStatus @default(AVAILABLE)
+  currentJob   String?               @db.VarChar(160)
+  availableAt  DateTime?
+  notes        String?               @db.VarChar(500)
+  version      Int                   @default(1)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  @@map("workshop_printers")
+}
