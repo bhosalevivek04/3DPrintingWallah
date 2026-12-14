@@ -5,7 +5,7 @@
 ## Structure and style
 
 - Put pages, layouts, and HTTP endpoints under [src/app](../../src/app). Use server components by default; add a client boundary for browser APIs, state, or interaction.
-- Reuse shared primitives and [design tokens](../../src/app/globals.css). Preserve keyboard navigation, visible focus, labels, contrast, and reduced-motion behavior.
+- Reuse shared primitives and [design tokens](../../src/app/globals.css). In the PR, note which existing pieces you reused and which implementations became obsolete. Preserve keyboard navigation, visible focus, labels, contrast, and reduced-motion behavior.
 - Follow existing TypeScript conventions and `@/` imports. Keep route handlers narrow: validate input, enforce permissions, delegate to a handler or repository, and return the expected response. Avoid `any` and do not bypass a boundary to make a test pass.
 - Keep admin authorization server-side. Return only the customer data a request needs. Do not put tokens, full connection strings, or private object URLs in errors, logs, or docs.
 - Keep migrations aligned with the [Prisma schema](../../prisma/schema.prisma). Use explicit environment selection and synthetic data in tests. Production persistence must fail closed instead of falling back to mocks.

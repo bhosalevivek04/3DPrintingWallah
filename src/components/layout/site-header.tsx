@@ -5,16 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, ShoppingBag, X } from "lucide-react";
+import { navigationConfig } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 import { useCart } from "@/lib/cart/cart-context";
 
-const NAV_ITEMS = [
-  { label: "Home", href: "/" },
-  { label: "Shop", href: "/shop" },
-  { label: "Custom 3D Printing", href: "/custom/3d-printing" },
-  { label: "How It Works", href: "/how-it-works" },
-  { label: "About", href: "/about" },
-  { label: "Track Order", href: "/track-order" },
+const navItems = [
+  ...navigationConfig.mainNav,
+  { title: "Track Order", href: siteConfig.links.trackOrder },
 ];
 
 function isActivePath(pathname: string, href: string) {
@@ -56,7 +53,7 @@ export function SiteHeader() {
             <span>{siteConfig.name}</span>
           </Link>
           <nav aria-label="Main navigation" className="hidden items-center gap-0.5 lg:flex xl:gap-1">
-            {NAV_ITEMS.map(({ href, label }) => (
+            {navItems.map(({ href, title }) => (
               <Link
                 key={href}
                 href={href}
@@ -64,7 +61,7 @@ export function SiteHeader() {
                 data-active={isActivePath(pathname, href)}
                 className="storefront-nav-link whitespace-nowrap px-2.5 text-sm xl:px-3.5"
               >
-                {label}
+                {title}
               </Link>
             ))}
           </nav>
@@ -99,7 +96,7 @@ export function SiteHeader() {
           hidden={!open}
           className="absolute inset-x-3 top-full mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-2 shadow-sm sm:inset-x-4 lg:hidden"
         >
-          {NAV_ITEMS.map(({ href, label }) => (
+          {navItems.map(({ href, title }) => (
             <Link
               key={href}
               href={href}
@@ -108,7 +105,7 @@ export function SiteHeader() {
               className="storefront-nav-link flex w-full px-3 text-sm"
               onClick={() => setMenuPath(null)}
             >
-              {label}
+              {title}
             </Link>
           ))}
         </nav>
