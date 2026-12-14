@@ -200,3 +200,46 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Storefront surfaces are opt-in; form and admin backgrounds remain opaque. */
+.storefront-glass {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  .storefront-glass {
+    background: rgb(255 255 255 / 0.91);
+    -webkit-backdrop-filter: blur(16px) saturate(1.1);
+    backdrop-filter: blur(16px) saturate(1.1);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .storefront-glass {
+    background: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.storefront-nav-link {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 0.75rem;
+  color: var(--foreground);
+  font-weight: 600;
+  transition: color var(--duration-fast), background-color var(--duration-fast);
+}
+
+.storefront-nav-link:hover {
+  background: var(--color-surface-muted);
+}
+
+.storefront-nav-link[data-active="true"] {
+  background: var(--accent);
+  color: var(--primary);
+}
