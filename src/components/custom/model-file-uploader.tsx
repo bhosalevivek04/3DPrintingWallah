@@ -43,11 +43,13 @@ export function ModelFileUploader({
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const processingRef = useRef(false);
   const modelInputRef = useRef<HTMLInputElement>(null);
   const refImageInputRef = useRef<HTMLInputElement>(null);
 
   // Validate and handle incoming 3D file
   const handleModelFile = async (file: File) => {
+    if (processingRef.current) return;
     setErrorMessage(null);
 
     // 1. Empty file
@@ -75,8 +77,10 @@ export function ModelFileUploader({
       return;
     }
 
+    // Lock synchronously; another event can run before React updates the UI.
+    processingRef.current = true;
+    setIsProcessing(true);
     try {
-      setIsProcessing(true);
       // Store in IndexedDB for reliable client-side caching & instant reload
       const stored = await storeModelFile(file);
 
@@ -96,17 +100,23 @@ export function ModelFileUploader({
       console.error("Storage error:", err);
       setErrorMessage(`Failed to save "${file.name}" to browser storage. Please try again.`);
     } finally {
+      processingRef.current = false;
       setIsProcessing(false);
-      if (modelInputRef.current) {
-        modelInputRef.current.value = "";
-      }
     }
+  };
+
+  const openModelPicker = () => {
+    if (!processingRef.current) modelInputRef.current?.click();
   };
 
   // Drag and drop handlers
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    if (processingRef.current) {
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
     if (!isDragging) setIsDragging(true);
   };
 
@@ -122,15 +132,15 @@ export function ModelFileUploader({
     e.stopPropagation();
     setIsDragging(false);
 
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleModelFile(e.dataTransfer.files[0]);
-    }
+    const file = e.dataTransfer.files[0];
+    if (file) void handleModelFile(file);
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      handleModelFile(e.target.files[0]);
-    }
+    const file = e.currentTarget.files?.[0];
+    // Reset even rejected selections so the same file can be retried.
+    e.currentTarget.value = "";
+    if (file) void handleModelFile(file);
   };
 
   // Reference images handler (optional photos/finish samples)
@@ -199,14 +209,14 @@ export function ModelFileUploader({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={() => !isProcessing && modelInputRef.current?.click()}
+          onClick={openModelPicker}
           role="button"
           aria-disabled={isProcessing || undefined}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              if (!isProcessing) modelInputRef.current?.click();
+              openModelPicker();
             }
           }}
           className={`relative flex flex-col items-center justify-center p-5 sm:p-10 rounded-2xl border-2 border-dashed transition-colors cursor-pointer text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
@@ -278,23 +288,31 @@ export function ModelFileUploader({
           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-border-subtle">
             <button
               type="button"
-              onClick={() => modelInputRef.current?.click()}
-              className="inline-flex items-center min-h-11 gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-surface hover:bg-surface-muted text-xs font-semibold text-[var(--foreground)] transition-colors cursor-pointer"
+              onClick={openModelPicker}
+              disabled={isProcessing}
+              className="inline-flex items-center min-h-11 gap-1.5 px-3 py-2 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 border border-[var(--border)] bg-surface hover:bg-surface-muted text-xs font-semibold text-[var(--foreground)] transition-colors cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Replace File</span>
             </button>
             <button
               type="button"
-              onClick={() => onModelChange(null)}
+              onClick={() => {
+                if (!processingRef.current) onModelChange(null);
+              }}
+              disabled={isProcessing}
               aria-label="Remove model"
-              className="inline-flex items-center min-h-11 gap-1.5 px-3 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 transition-colors cursor-pointer"
+              className="inline-flex items-center min-h-11 gap-1.5 px-3 py-2 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 transition-colors cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Remove</span>
             </button>
           </div>
         </div>
+      )}
+
+      {modelFile && isProcessing && (
+        <p role="status" className="text-sm text-muted-foreground">Saving replacement model…</p>
       )}
 
       {/* Validation Error Banner */}
