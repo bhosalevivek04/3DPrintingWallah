@@ -92,24 +92,24 @@ export function CustomModelPreview({
   const unsupported = modelFile && !canPreviewStl(modelFile.extension);
   const limited = modelFile && modelFile.size > MAX_STL_PREVIEW_BYTES;
   return (
-    <section aria-label="3D model preview" className={"rounded-xl border border-[var(--border)] bg-white p-4 " + className}>
-      <h3 className="text-sm font-bold text-[var(--foreground)]">3D model preview</h3>
-      <p className="mb-3 mt-1 text-xs text-[var(--muted-foreground)]">Preview stays in this browser until you submit the request.</p>
+    <section aria-label="3D model preview" className={"rounded-xl border border-border bg-surface p-4 " + className}>
+      <h3 className="text-sm font-bold text-foreground">3D model preview</h3>
+      <p className="mb-3 mt-1 text-xs text-muted-foreground">Preview stays in this browser until you submit the request.</p>
       {modelFile && <p className="mb-2 break-all text-sm font-medium">{modelFile.name}</p>}
       {!modelFile ? (
-        <p className="rounded-lg bg-[var(--muted)] p-4 text-sm">Choose an STL file to see an interactive preview.</p>
+        <p className="rounded-lg bg-surface-muted p-4 text-sm">Choose an STL file to see an interactive preview.</p>
       ) : unsupported ? (
-        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">Interactive preview currently supports STL only. You can still submit this accepted format.</p>
+        <p role="status" className="rounded-lg bg-surface-muted p-4 text-sm">Interactive preview currently supports STL only. You can still submit this accepted format.</p>
       ) : limited ? (
-        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">{limitMessage}</p>
+        <p role="status" className="rounded-lg bg-surface-muted p-4 text-sm">{limitMessage}</p>
       ) : !current ? (
-        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">Preparing your STL preview…</p>
+        <p role="status" className="rounded-lg bg-surface-muted p-4 text-sm">Preparing your STL preview…</p>
       ) : "message" in current ? (
-        <p role="status" className="rounded-lg bg-[var(--muted)] p-4 text-sm">{current.message}</p>
+        <p role="status" className="rounded-lg bg-surface-muted p-4 text-sm">{current.message}</p>
       ) : (
         <>
           <StlViewport key={current.id} geometry={current.geometry} />
-          <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          <p className="mt-3 text-xs text-muted-foreground">
             Approximate size (assuming mm): {current.geometry.size.map(dimension).join(" × ")} mm.
             STL files do not store units.
           </p>

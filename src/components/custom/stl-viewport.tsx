@@ -128,10 +128,10 @@ export default function StlViewport({ geometry }: { geometry: StlPreviewGeometry
 
   return (
     <div>
-      <div ref={mountRef} className="relative h-64 overflow-hidden rounded-lg bg-slate-900 sm:h-72">
+      <div ref={mountRef} className="relative h-64 overflow-hidden rounded-lg bg-[var(--color-surface-inverse)] sm:h-72">
         <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-hidden="true" />
         {unavailable && (
-          <p role="status" className="absolute inset-0 grid place-items-center bg-slate-900 px-5 text-center text-sm text-white">
+          <p role="status" className="absolute inset-0 grid place-items-center bg-[var(--color-surface-inverse)] px-5 text-center text-sm text-white">
             Interactive preview needs WebGL 2. You can still continue with the original file.
           </p>
         )}
@@ -140,7 +140,7 @@ export default function StlViewport({ geometry }: { geometry: StlPreviewGeometry
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="3D preview controls">
           {controls.map(([action, label]) => (
             <button key={action} type="button" onClick={() => actionRef.current?.(action)}
-              className="rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]">
+              className="min-h-11 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               {label}
             </button>
           ))}
