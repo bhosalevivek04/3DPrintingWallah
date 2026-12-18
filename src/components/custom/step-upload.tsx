@@ -8,6 +8,7 @@ import { ModelFileUploader } from "@/components/custom/model-file-uploader";
 interface StepUploadProps {
   modelFile: UploadedModelMetadata | null;
   onModelChange: (model: UploadedModelMetadata | null) => void;
+  onModelProcessingChange: (processing: boolean) => void;
   referenceImages: ReferenceImageMetadata[];
   onReferenceImagesChange: (images: ReferenceImageMetadata[]) => void;
 }
@@ -15,6 +16,7 @@ interface StepUploadProps {
 export function StepUpload({
   modelFile,
   onModelChange,
+  onModelProcessingChange,
   referenceImages,
   onReferenceImagesChange,
 }: StepUploadProps) {
@@ -31,6 +33,7 @@ export function StepUpload({
           <ModelFileUploader
             modelFile={modelFile}
             onModelChange={onModelChange}
+            onModelProcessingChange={onModelProcessingChange}
             referenceImages={referenceImages}
             onReferenceImagesChange={onReferenceImagesChange}
           />

@@ -29,6 +29,7 @@ import {
 interface ModelFileUploaderProps {
   modelFile: UploadedModelMetadata | null;
   onModelChange: (model: UploadedModelMetadata | null) => void;
+  onModelProcessingChange: (processing: boolean) => void;
   referenceImages: ReferenceImageMetadata[];
   onReferenceImagesChange: (images: ReferenceImageMetadata[]) => void;
 }
@@ -36,6 +37,7 @@ interface ModelFileUploaderProps {
 export function ModelFileUploader({
   modelFile,
   onModelChange,
+  onModelProcessingChange,
   referenceImages,
   onReferenceImagesChange,
 }: ModelFileUploaderProps) {
@@ -80,6 +82,7 @@ export function ModelFileUploader({
     // Lock synchronously; another event can run before React updates the UI.
     processingRef.current = true;
     setIsProcessing(true);
+    onModelProcessingChange(true);
     try {
       // Store in IndexedDB for reliable client-side caching & instant reload
       const stored = await storeModelFile(file);
@@ -102,6 +105,7 @@ export function ModelFileUploader({
     } finally {
       processingRef.current = false;
       setIsProcessing(false);
+      onModelProcessingChange(false);
     }
   };
 
