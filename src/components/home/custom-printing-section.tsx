@@ -2,6 +2,8 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Check, ArrowRight } from "lucide-react";
+import { buttonClassName } from "@/components/ui/button";
+import { Container } from "@/components/ui/container";
 
 const capabilities = [
   "Print a model you provide",
@@ -12,7 +14,7 @@ const capabilities = [
 export function CustomPrintingSection() {
   return (
     <section className="w-full bg-[var(--brand-inverse)] text-white py-20 lg:py-24" aria-labelledby="custom-heading">
-      <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+      <Container>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left Column: Print in progress with subtle ambient depth */}
           <div className="flex flex-col gap-3 max-w-[608px] w-full">
@@ -58,7 +60,7 @@ export function CustomPrintingSection() {
             <div className="pt-2">
               <Link
                 href="/custom/3d-printing"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-7 py-3.5 text-[14px] font-bold text-white hover:bg-[var(--primary-hover)] transition-all min-h-[46px] shadow-sm active:scale-97 cursor-pointer"
+                className={buttonClassName({ className: "min-h-[46px] rounded-xl px-7 py-3.5 font-bold focus-visible:ring-offset-[var(--brand-inverse)]" })}
               >
                 <span>Start a Custom Print</span>
                 <ArrowRight className="h-4 w-4" />
@@ -71,7 +73,7 @@ export function CustomPrintingSection() {
             </p>
           </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
