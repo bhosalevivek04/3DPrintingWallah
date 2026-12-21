@@ -157,6 +157,35 @@ export async function getAllStoredModels(): Promise<StoredModelRecord[]> {
   }
 }
 
+/** Retrieve one original Blob without loading the rest of the browser's models. */
+export async function getStoredModel(id: string, signal?: AbortSignal): Promise<StoredModelRecord | null> {
+  if (signal?.aborted) return null;
+  const db = await openDB();
+  try {
+    if (signal?.aborted) return null;
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const request = tx.objectStore(STORE_NAME).get(id);
+      const abort = () => {
+        try { tx.abort(); } catch { /* Transaction already completed. */ }
+        resolve(null);
+      };
+      const cleanup = () => signal?.removeEventListener("abort", abort);
+      signal?.addEventListener("abort", abort, { once: true });
+      tx.oncomplete = cleanup;
+      tx.onabort = () => {
+        cleanup();
+        if (signal?.aborted) resolve(null);
+        else reject(tx.error || new Error("Selected model read was aborted"));
+      };
+      request.onsuccess = () => resolve((request.result as StoredModelRecord | undefined) ?? null);
+      request.onerror = () => reject(request.error || new Error("Failed to load selected model"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 /**
  * Store a single File/Blob in IndexedDB.
  */

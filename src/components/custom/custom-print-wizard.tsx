@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   UploadedModelMetadata,
   ReferenceImageMetadata,
@@ -42,6 +42,8 @@ const STEPS = [
 export function CustomPrintWizard() {
   const [currentStep, setCurrentStep] = useState(1);
   const [modelFile, setModelFile] = useState<UploadedModelMetadata | null>(null);
+  const [isModelProcessing, setIsModelProcessing] = useState(false);
+  const modelProcessingRef = useRef(false);
   const [referenceImages, setReferenceImages] = useState<ReferenceImageMetadata[]>([]);
   const [requirements, setRequirements] = useState<PrintingRequirements>(DEFAULT_REQUIREMENTS);
   const [customer, setCustomer] = useState<CustomerInfo>(DEFAULT_CUSTOMER);
@@ -58,6 +60,7 @@ export function CustomPrintWizard() {
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] = useState<CustomPrintRequest | null>(null);
   const [draftSavedToast, setDraftSavedToast] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
@@ -78,6 +81,7 @@ export function CustomPrintWizard() {
           if (draft.modelFile) setCurrentStep(draft.activeStep);
         }
       }
+      setDraftReady(true);
     });
     return () => {
       cancelled = true;
@@ -86,14 +90,26 @@ export function CustomPrintWizard() {
 
   // Auto-save draft changes
   useEffect(() => {
-    if (submittedRequest) return;
+    if (!draftReady || submittedRequest) return;
     saveDraftToStorage({
       modelFile,
       requirements,
       customer,
       activeStep: currentStep,
     });
-  }, [modelFile, requirements, customer, currentStep, submittedRequest]);
+  }, [draftReady, modelFile, requirements, customer, currentStep, submittedRequest]);
+
+  const handleModelChange = (nextModel: UploadedModelMetadata | null) => {
+    setModelFile(nextModel);
+    // Persist explicit removal immediately, even if the page is reloaded before the autosave effect.
+    if (draftReady) saveDraftToStorage({ modelFile: nextModel, activeStep: 1 });
+  };
+
+  const handleModelProcessingChange = (processing: boolean) => {
+    // Protect event handlers immediately, before disabled controls are rendered.
+    modelProcessingRef.current = processing;
+    setIsModelProcessing(processing);
+  };
 
   // Validation before step transition
   const validateStep = (step: number): boolean => {
@@ -143,6 +159,7 @@ export function CustomPrintWizard() {
   };
 
   const handleNext = () => {
+    if (modelProcessingRef.current) return;
     if (validateStep(currentStep)) {
       setCurrentStep((prev) => Math.min(4, prev + 1));
       window.scrollTo({ top: 180, behavior: "smooth" });
@@ -156,6 +173,7 @@ export function CustomPrintWizard() {
   };
 
   const handleJumpToStep = (stepNumber: number) => {
+    if (modelProcessingRef.current) return;
     if (stepNumber < currentStep) {
       setCurrentStep(stepNumber);
       window.scrollTo({ top: 180, behavior: "smooth" });
@@ -178,6 +196,7 @@ export function CustomPrintWizard() {
 
   // Submit quotation request to API
   const handleSubmitRequest = async () => {
+    if (modelProcessingRef.current) return;
     if (!modelFile) {
       setSubmissionError("A 3D model file is required to submit a request.");
       return;
@@ -311,8 +330,9 @@ export function CustomPrintWizard() {
                   <button
                     type="button"
                     onClick={() => handleJumpToStep(s.id)}
+                    disabled={isModelProcessing}
                     aria-current={isActive ? "step" : undefined}
-                    className={`flex h-full min-h-16 w-full items-center gap-2 rounded-xl border p-2.5 text-left transition-colors sm:p-3 ${
+                    className={`flex h-full min-h-16 w-full items-center gap-2 rounded-xl border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:p-3 ${
                       isActive
                         ? "border-primary bg-accent text-primary"
                         : isPassed
@@ -366,7 +386,8 @@ export function CustomPrintWizard() {
         {currentStep === 1 && (
           <StepUpload
             modelFile={modelFile}
-            onModelChange={setModelFile}
+            onModelChange={handleModelChange}
+            onModelProcessingChange={handleModelProcessingChange}
             referenceImages={referenceImages}
             onReferenceImagesChange={setReferenceImages}
           />
@@ -448,7 +469,8 @@ export function CustomPrintWizard() {
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-primary text-white hover:bg-[var(--primary-hover)] text-xs font-bold transition-all shadow-sm cursor-pointer ml-auto"
+              disabled={isModelProcessing}
+              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-primary text-white hover:bg-[var(--primary-hover)] text-xs font-bold transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ml-auto"
             >
               <span>{currentStep === 3 ? "Review Request" : "Next Step"}</span>
               <ArrowRight className="h-4 w-4" />

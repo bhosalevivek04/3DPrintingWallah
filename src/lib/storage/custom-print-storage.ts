@@ -49,7 +49,7 @@ export function saveDraftToStorage(draft: Partial<CustomPrintDraft>): void {
   try {
     const existing = loadDraftFromStorage();
     const merged: CustomPrintDraft = {
-      modelFile: draft.modelFile ?? existing?.modelFile ?? null,
+      modelFile: draft.modelFile === undefined ? existing?.modelFile ?? null : draft.modelFile,
       requirements: draft.requirements ?? existing?.requirements ?? DEFAULT_REQUIREMENTS,
       customer: draft.customer ?? existing?.customer ?? DEFAULT_CUSTOMER,
       activeStep: draft.activeStep ?? existing?.activeStep ?? 1,
