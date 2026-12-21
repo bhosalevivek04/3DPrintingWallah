@@ -1,4 +1,5 @@
 import { ContactEnquiry, EnquiryStatus } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface CreateEnquiryDTO {
   customerName: string;
@@ -135,4 +136,4 @@ class EnquiryService implements IEnquiryService {
   }
 }
 
-export const enquiryService = new EnquiryService();
+export const enquiryService = guardMockService(new EnquiryService());

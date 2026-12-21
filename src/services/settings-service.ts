@@ -1,4 +1,5 @@
 import { AdminSettings } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
   store: {
@@ -112,4 +113,4 @@ class SettingsService implements ISettingsService {
   }
 }
 
-export const settingsService = new SettingsService();
+export const settingsService = guardMockService(new SettingsService());

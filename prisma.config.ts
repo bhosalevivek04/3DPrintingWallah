@@ -1,8 +1,7 @@
-import dotenv from "dotenv";
-dotenv.config({ path: ".env.local" });
-dotenv.config();
-
 import { defineConfig } from "prisma/config";
+import { loadPrismaEnv } from "./src/lib/db/prisma-env";
+
+const prismaEnv = loadPrismaEnv();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -10,6 +9,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env.DIRECT_URL || process.env.DATABASE_URL || "postgresql://placeholder:placeholder@localhost:5432/newtronlabs",
+    url: prismaEnv.url,
   },
 });

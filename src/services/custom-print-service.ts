@@ -3,6 +3,7 @@ import {
   CustomPrintSubmissionPayload,
   CustomPrintStatus,
 } from "@/types/custom-print";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface ICustomPrintService {
   submitRequest(payload: CustomPrintSubmissionPayload): Promise<CustomPrintRequest>;
@@ -248,4 +249,4 @@ class MockCustomPrintService implements ICustomPrintService {
   }
 }
 
-export const customPrintService = new MockCustomPrintService();
+export const customPrintService = guardMockService(new MockCustomPrintService());

@@ -26,12 +26,12 @@ export function ProductSortBar({
   activeFilterCount,
 }: ProductSortProps) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3 border-b border-[var(--border)]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border py-3 sm:justify-between">
       {/* Mobile Filter Toggle */}
       <button
         type="button"
         onClick={onOpenMobileFilters}
-        className="lg:hidden inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)]"
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 px-3 py-2 lg:hidden rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)]"
       >
         <ArrowUpDown className="h-4 w-4 text-[var(--primary)]" />
         <span>Filters</span>
@@ -43,20 +43,20 @@ export function ProductSortBar({
       </button>
 
       {/* Product count */}
-      <p className="text-xs sm:text-sm text-[var(--muted-foreground)]">
+      <p className="text-xs text-muted-foreground sm:text-sm">
         Showing <strong className="text-[var(--foreground)]">{resultCount}</strong> items
       </p>
 
       {/* Sort Select */}
-      <div className="flex items-center gap-2">
-        <label htmlFor="product-sort" className="hidden sm:inline text-xs font-medium text-[var(--muted-foreground)]">
+      <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+        <label htmlFor="product-sort" className="sr-only text-xs font-medium text-muted-foreground sm:not-sr-only">
           Sort by:
         </label>
         <select
           id="product-sort"
           value={currentSort}
           onChange={(e) => onSortChange(e.target.value as SortOption)}
-          className="h-9 px-3 pr-8 rounded-xl border border-[var(--border)] bg-white text-xs sm:text-sm font-medium text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] cursor-pointer"
+          className="min-h-11 min-w-0 max-w-full px-3 pr-8 rounded-xl border border-[var(--border)] bg-white text-xs sm:text-sm font-medium text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] cursor-pointer"
         >
           <option value="recommended">Recommended</option>
           <option value="price-low">Price: Low to High</option>

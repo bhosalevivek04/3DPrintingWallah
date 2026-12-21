@@ -46,6 +46,7 @@ export interface Product {
   featured?: boolean;
   bestseller?: boolean;
   newArrival?: boolean;
+  isQuoteBased?: boolean;
   createdAt?: number;
   updatedAt?: number;
   images: string[];

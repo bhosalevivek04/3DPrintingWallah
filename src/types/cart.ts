@@ -2,6 +2,7 @@ import { ProductCategory, ProductAvailability } from "./product";
 
 export interface CartItem {
   productId: string;
+  sku?: string;
   slug: string;
   name: string;
   category: ProductCategory;

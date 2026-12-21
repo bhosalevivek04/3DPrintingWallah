@@ -1,22 +1,65 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ProductCategory } from "@/types/product";
 import { SHOP_CATEGORIES } from "@/data/products";
+import { fetchCategoriesFromApi } from "@/lib/api/catalogue-client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ProductCategoryNavigationProps {
   activeCategory: ProductCategory;
   categoryCounts: Record<ProductCategory, number>;
   onSelectCategory: (category: ProductCategory) => void;
+  categories?: ProductCategory[];
 }
 
 export function ProductCategoryNavigation({
   activeCategory,
   categoryCounts,
   onSelectCategory,
+  categories,
 }: ProductCategoryNavigationProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [fetchedCategories, setFetchedCategories] = useState<ProductCategory[] | null>(null);
+
+  useEffect(() => {
+    // Avoid redundant fetch when SSR ShopPage already supplied categories
+    if (categories && categories.length > 0) return;
+
+    const controller = new AbortController();
+    fetchCategoriesFromApi(
+      { activeOnly: true, pageSize: 50 },
+      { signal: controller.signal }
+    )
+      .then((res) => {
+        const names: ProductCategory[] = ["All Products"];
+        for (const cat of res.categories) {
+          if (!names.includes(cat.name as ProductCategory)) {
+            names.push(cat.name as ProductCategory);
+          }
+          if (
+            cat.subcategories.includes("Anime Figures") &&
+            !names.includes("Anime Figures")
+          ) {
+            names.push("Anime Figures");
+          }
+        }
+        if (names.length > 1) {
+          setFetchedCategories(names);
+        }
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.name === "AbortError") return;
+        console.warn("Could not refresh category tabs from API:", err);
+      });
+
+    return () => controller.abort();
+  }, [categories]);
+
+  const navCategories =
+    categories && categories.length > 0
+      ? categories
+      : fetchedCategories ?? SHOP_CATEGORIES;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -45,7 +88,7 @@ export function ProductCategoryNavigation({
         role="tablist"
         aria-label="Product categories"
       >
-        {SHOP_CATEGORIES.map((category) => {
+        {navCategories.map((category) => {
           const isActive = activeCategory === category;
           const count = categoryCounts[category] ?? 0;
 

@@ -1,8 +1,7 @@
 import {
   OrderTrackingRecord,
-  CourierName,
-  TrackingFulfillmentStatus,
 } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface ITrackingService {
   getAllTrackingRecords(): Promise<OrderTrackingRecord[]>;
@@ -115,7 +114,7 @@ class TrackingService implements ITrackingService {
     updates: Partial<OrderTrackingRecord>
   ): Promise<OrderTrackingRecord | null> {
     this.loadStorage();
-    let index = this.records.findIndex(
+    const index = this.records.findIndex(
       (r) => r.orderId.toLowerCase() === orderId.toLowerCase()
     );
 
@@ -174,4 +173,4 @@ class TrackingService implements ITrackingService {
   }
 }
 
-export const trackingService = new TrackingService();
+export const trackingService = guardMockService(new TrackingService());

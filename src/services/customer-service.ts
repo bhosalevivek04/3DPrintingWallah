@@ -1,4 +1,5 @@
 import { AdminCustomer } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface ICustomerService {
   getAllCustomers(): Promise<AdminCustomer[]>;
@@ -159,4 +160,4 @@ class CustomerService implements ICustomerService {
   }
 }
 
-export const customerService = new CustomerService();
+export const customerService = guardMockService(new CustomerService());

@@ -6,6 +6,7 @@ import {
   StatusTimelineEvent,
   InternalAdminNote,
 } from "@/types/order";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 
 export interface IOrderService {
   createOrderRequest(payload: CreateOrderRequestPayload): Promise<OrderRequest>;
@@ -492,4 +493,4 @@ class MockOrderService implements IOrderService {
   }
 }
 
-export const orderService = new MockOrderService();
+export const orderService = guardMockService(new MockOrderService());

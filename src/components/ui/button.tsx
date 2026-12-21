@@ -36,6 +36,15 @@ const buttonVariants = cva(
   }
 );
 
+// Share the visual variants with links without replacing native link semantics.
+export function buttonClassName({
+  variant,
+  size,
+  className,
+}: VariantProps<typeof buttonVariants> & { className?: string } = {}) {
+  return cn(buttonVariants({ variant, size }), className);
+}
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
@@ -54,7 +63,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonClassName({ variant, size, className })}
       disabled={disabled || isLoading}
       {...props}
     >

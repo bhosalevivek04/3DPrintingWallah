@@ -53,6 +53,16 @@ export interface CustomerOrderDetails {
   instructions?: string;
 }
 
+export interface OrderPaymentRecord {
+  id: string;
+  amount: number;
+  method: string;
+  transactionRef?: string;
+  status: PaymentStatus;
+  paidAt?: number;
+  createdAt: number;
+}
+
 export interface OrderRequest {
   orderId: string;
   status: OrderRequestStatus;
@@ -69,6 +79,7 @@ export interface OrderRequest {
   estimatedReviewHours: number;
   statusHistory?: StatusTimelineEvent[];
   internalNotes?: InternalAdminNote[];
+  payments?: OrderPaymentRecord[];
   quotationId?: string;
   trackingNumber?: string;
   courierName?: string;

@@ -1,4 +1,5 @@
 import { AdminCategory } from "@/types/admin";
+import { guardMockService } from "@/lib/repositories/persistence-policy.js";
 import { products } from "@/data/products";
 
 export interface ICategoryService {
@@ -187,4 +188,4 @@ class CategoryService implements ICategoryService {
   }
 }
 
-export const categoryService = new CategoryService();
+export const categoryService = guardMockService(new CategoryService());
